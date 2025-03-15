@@ -33,8 +33,8 @@ const Header: React.FC = () => {
   };
 
   // In a real app, this would be fetched from a database
-  const userTier = isLoggedIn ? 'free' : null;
-  const searchesRemaining = 5;
+  const userTier = isLoggedIn ? user?.tier || 'free' : null;
+  const searchesRemaining = user?.searchesRemaining || 5;
   
   return (
     <header className="relative z-10 w-full py-4 px-4 md:px-6 flex items-center justify-between bg-white/80 backdrop-blur-md border-b border-gray-100">
