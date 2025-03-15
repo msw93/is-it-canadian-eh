@@ -4,15 +4,15 @@ import { Check, X } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useAuth } from '@/hooks/useAuth';
 import Header from '@/components/Header';
 
 const Pricing = () => {
   const navigate = useNavigate();
-  const { isSignedIn, user } = useUser();
+  const { isLoggedIn, user } = useAuth();
 
   const handleSubscribe = (tier: 'free' | 'premium') => {
-    if (!isSignedIn) {
+    if (!isLoggedIn) {
       navigate('/sign-in');
     } else {
       if (tier === 'premium') {

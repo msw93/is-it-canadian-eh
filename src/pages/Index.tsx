@@ -4,14 +4,14 @@ import Header from '@/components/Header';
 import ProductAnalyzer from '@/components/ProductAnalyzer';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useAuth } from '@/hooks/useAuth';
 
 const Index = () => {
   const navigate = useNavigate();
-  const { isSignedIn, user } = useUser();
+  const { isLoggedIn, user } = useAuth();
   
   // In a real app, this would be fetched from a database
-  const userTier = isSignedIn ? 'free' : null;
+  const userTier = isLoggedIn ? 'free' : null;
   
   return (
     <div className="min-h-screen flex flex-col bg-canada-light relative overflow-hidden">
@@ -34,7 +34,7 @@ const Index = () => {
         
         <ProductAnalyzer />
         
-        {!isSignedIn || (isSignedIn && userTier === 'free') ? (
+        {!isLoggedIn || (isLoggedIn && userTier === 'free') ? (
           <div className="w-full max-w-md mx-auto mt-10 border border-canada-red/20 rounded-lg p-5 bg-white/70 backdrop-blur-sm shadow-sm">
             <div className="text-center">
               <h3 className="text-lg font-medium text-gray-900 mb-2">Unlock Unlimited Product Checks</h3>
