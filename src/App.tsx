@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,7 +14,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import { AuthProvider } from "./contexts/AuthContext";
 
-const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
+// Route component that redirects authenticated users to app
+const PrivateRoute = ({ children }: { children: JSX.Element }) => {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
 
@@ -40,6 +42,34 @@ const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   return children;
 };
 
+// Route component that redirects unauthenticated users to landing
+const PublicRoute = ({ children }: { children: JSX.Element }) => {
+  const [loading, setLoading] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data } = await supabase.auth.getUser();
+      setAuthenticated(!!data.user);
+      setLoading(false);
+    };
+    
+    checkAuth();
+  }, []);
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center">
+      <div className="animate-pulse">Loading...</div>
+    </div>;
+  }
+
+  if (authenticated) {
+    return <Navigate to="/app" replace />;
+  }
+
+  return children;
+};
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -50,16 +80,37 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route 
+              path="/" 
+              element={
+                <PublicRoute>
+                  <Landing />
+                </PublicRoute>
+              } 
+            />
             <Route path="/pricing" element={<Pricing />} />
-            <Route path="/sign-in/*" element={<SignIn />} />
-            <Route path="/sign-up/*" element={<SignUp />} />
+            <Route 
+              path="/sign-in" 
+              element={
+                <PublicRoute>
+                  <SignIn />
+                </PublicRoute>
+              } 
+            />
+            <Route 
+              path="/sign-up" 
+              element={
+                <PublicRoute>
+                  <SignUp />
+                </PublicRoute>
+              } 
+            />
             <Route 
               path="/app" 
               element={
-                <ProtectedRoute>
+                <PrivateRoute>
                   <Index />
-                </ProtectedRoute>
+                </PrivateRoute>
               } 
             />
             <Route path="*" element={<NotFound />} />
