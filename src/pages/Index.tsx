@@ -2,7 +2,6 @@
 import React from 'react';
 import Header from '@/components/Header';
 import ProductAnalyzer from '@/components/ProductAnalyzer';
-import { Maple } from 'lucide-react';
 
 const Index = () => {
   return (
