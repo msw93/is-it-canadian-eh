@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import CameraComponent from './Camera';
 import Result from './Result';
 import Alternatives from './Alternatives';
@@ -7,29 +7,45 @@ import { analyzeProduct, AnalysisResult, Alternative } from '@/services/openai';
 import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
-
-// Mock user data - in a real app, this would come from a database
-const userPlans = {
-  free: { searchesPerMonth: 5 },
-  premium: { searchesPerMonth: Infinity }
-};
+import { supabase } from "@/integrations/supabase/client";
 
 const ProductAnalyzer: React.FC = () => {
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [alternatives, setAlternatives] = useState<Alternative[]>([]);
-  const { isSignedIn, user } = useUser();
+  const [user, setUser] = useState<any>(null);
   const navigate = useNavigate();
 
   // In a real app, this would be fetched from a database
   const userTier = 'free';
   const searchesRemaining = 5;
+  
+  useEffect(() => {
+    // Check current auth state
+    const checkUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      setUser(data.user);
+    };
+    
+    checkUser();
+    
+    // Listen for auth changes
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        setUser(session?.user || null);
+      }
+    );
+    
+    return () => {
+      // Clean up subscription
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
 
   const handleImageCapture = async (imageDataUrl: string) => {
     // Check if user is logged in
-    if (!isSignedIn) {
+    if (!user) {
       navigate('/sign-in');
       return;
     }
@@ -82,7 +98,7 @@ const ProductAnalyzer: React.FC = () => {
         <>
           <CameraComponent onImageCapture={handleImageCapture} />
           
-          {isSignedIn && userTier === 'free' && (
+          {user && userTier === 'free' && (
             <div className="text-center text-sm text-gray-500 mt-4">
               <p>You have {searchesRemaining} searches remaining on your free plan.</p>
               <Button 

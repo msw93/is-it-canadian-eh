@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Camera, Menu, LogOut } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -20,16 +20,39 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
-import { useUser, useClerk } from '@clerk/clerk-react';
+import { supabase } from '@/integrations/supabase/client';
 
 const Header: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isSignedIn, isLoaded } = useUser();
-  const { signOut } = useClerk();
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  
+  useEffect(() => {
+    // Check if user is signed in
+    const getUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      setUser(data.user);
+      setLoading(false);
+    };
+    
+    getUser();
+    
+    // Set up auth state listener
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        setUser(session?.user || null);
+      }
+    );
+    
+    return () => {
+      // Clean up the subscription
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
   
   const handleSignOut = async () => {
-    await signOut();
+    await supabase.auth.signOut();
     navigate('/');
   };
   
@@ -67,22 +90,20 @@ const Header: React.FC = () => {
           </Link>
         </Button>
         
-        {isLoaded && isSignedIn && user ? (
+        {!loading && user ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="rounded-full text-gray-600 hover:text-canada-red transition-colors overflow-hidden">
-                <img 
-                  src={user.imageUrl} 
-                  alt="Profile" 
-                  className="h-8 w-8 rounded-full object-cover"
-                />
+                <div className="h-8 w-8 rounded-full bg-canada-red text-white flex items-center justify-center">
+                  {user.email ? user.email.charAt(0).toUpperCase() : 'U'}
+                </div>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>
                 <div className="flex flex-col">
-                  <span>{user.fullName || user.username}</span>
-                  <span className="text-xs text-gray-500">{user.primaryEmailAddress?.emailAddress}</span>
+                  <span>{user.user_metadata?.full_name || 'User'}</span>
+                  <span className="text-xs text-gray-500">{user.email}</span>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />

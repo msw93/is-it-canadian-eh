@@ -1,10 +1,58 @@
 
-import React from 'react';
-import { SignUp as ClerkSignUp } from '@clerk/clerk-react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { toast } from "@/components/ui/use-toast";
 
 const SignUp: React.FC = () => {
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const form = useForm({
+    defaultValues: {
+      email: "",
+      password: "",
+      fullName: "",
+    },
+  });
+
+  const onSubmit = async (data: { email: string; password: string; fullName: string }) => {
+    setIsLoading(true);
+    
+    try {
+      // Create new user with Supabase
+      const { error } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: {
+            full_name: data.fullName,
+          },
+        },
+      });
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Account created successfully",
+        description: "Please check your email to confirm your account.",
+      });
+      
+      navigate('/');
+    } catch (error: any) {
+      toast({
+        title: "Error creating account",
+        description: error.message || "There was a problem creating your account.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light relative">
@@ -16,28 +64,67 @@ const SignUp: React.FC = () => {
           <p className="text-gray-600">Create your account</p>
         </div>
         
-        <ClerkSignUp 
-          routing="path" 
-          path="/sign-up" 
-          signInUrl="/sign-in"
-          afterSignUpUrl="/"
-          appearance={{
-            elements: {
-              rootBox: "w-full mx-auto",
-              card: "shadow-none p-0 border-0 bg-transparent",
-              headerTitle: "hidden",
-              headerSubtitle: "hidden",
-              socialButtonsBlockButton: "border border-gray-300 hover:bg-gray-50",
-              formButtonPrimary: "bg-canada-red hover:bg-canada-red/90",
-              footerAction: "text-canada-red hover:text-canada-red/90",
-            }
-          }}
-        />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="fullName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Full Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="John Doe" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" placeholder="you@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <Input type="password" placeholder="••••••••" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <Button type="submit" className="w-full bg-canada-red hover:bg-canada-red/90" disabled={isLoading}>
+              {isLoading ? "Creating account..." : "Sign Up"}
+            </Button>
+          </form>
+        </Form>
         
         <div className="mt-4 text-center">
+          <p className="text-sm text-gray-600">
+            Already have an account?{" "}
+            <Link to="/sign-in" className="text-canada-red hover:underline">
+              Sign In
+            </Link>
+          </p>
+          
           <button 
             onClick={() => navigate('/')} 
-            className="text-sm text-gray-600 hover:text-gray-800"
+            className="mt-2 text-sm text-gray-600 hover:text-gray-800"
           >
             ← Back to home
           </button>

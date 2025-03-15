@@ -1,10 +1,52 @@
 
-import React from 'react';
-import { SignIn as ClerkSignIn } from '@clerk/clerk-react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { toast } from "@/components/ui/use-toast";
 
 const SignIn: React.FC = () => {
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const form = useForm({
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = async (data: { email: string; password: string }) => {
+    setIsLoading(true);
+    
+    try {
+      // Sign in with Supabase
+      const { error } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Signed in successfully",
+        description: "Welcome back!",
+      });
+      
+      navigate('/');
+    } catch (error: any) {
+      toast({
+        title: "Error signing in",
+        description: error.message || "There was a problem signing in to your account.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light relative">
@@ -16,28 +58,53 @@ const SignIn: React.FC = () => {
           <p className="text-gray-600">Sign in to your account</p>
         </div>
         
-        <ClerkSignIn 
-          routing="path" 
-          path="/sign-in" 
-          signUpUrl="/sign-up"
-          afterSignInUrl="/"
-          appearance={{
-            elements: {
-              rootBox: "w-full mx-auto",
-              card: "shadow-none p-0 border-0 bg-transparent",
-              headerTitle: "hidden",
-              headerSubtitle: "hidden",
-              socialButtonsBlockButton: "border border-gray-300 hover:bg-gray-50",
-              formButtonPrimary: "bg-canada-red hover:bg-canada-red/90",
-              footerAction: "text-canada-red hover:text-canada-red/90",
-            }
-          }}
-        />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" placeholder="you@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <Input type="password" placeholder="••••••••" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <Button type="submit" className="w-full bg-canada-red hover:bg-canada-red/90" disabled={isLoading}>
+              {isLoading ? "Signing in..." : "Sign In"}
+            </Button>
+          </form>
+        </Form>
         
         <div className="mt-4 text-center">
+          <p className="text-sm text-gray-600">
+            Don't have an account?{" "}
+            <Link to="/sign-up" className="text-canada-red hover:underline">
+              Sign Up
+            </Link>
+          </p>
+          
           <button 
             onClick={() => navigate('/')} 
-            className="text-sm text-gray-600 hover:text-gray-800"
+            className="mt-2 text-sm text-gray-600 hover:text-gray-800"
           >
             ← Back to home
           </button>
