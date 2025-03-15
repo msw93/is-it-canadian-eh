@@ -20,18 +20,21 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
   const { toast } = useToast();
 
   useEffect(() => {
+    console.log('CameraComponent mounted');
     // Check if we're on mobile
     setIsMobile(window.matchMedia("(max-width: 768px)").matches);
     
     // Clean up function to stop the stream when component unmounts
     return () => {
       if (stream) {
+        console.log('Stopping camera stream on component unmount');
         stream.getTracks().forEach(track => track.stop());
       }
     };
   }, [stream]);
 
   const startCamera = useCallback(async () => {
+    console.log('Starting camera...');
     try {
       setError(null);
       const constraints = {
@@ -42,16 +45,23 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
         }
       };
       
+      console.log('Camera constraints:', JSON.stringify(constraints));
+      console.log('Requesting camera access with constraints:', constraints);
+      
       const mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      console.log('Camera access granted!', mediaStream);
       setStream(mediaStream);
       
       if (videoRef.current) {
+        console.log('Setting video source object');
         videoRef.current.srcObject = mediaStream;
         setIsActive(true);
+      } else {
+        console.error('Video ref is null, cannot set srcObject');
       }
     } catch (err) {
       console.error('Error accessing camera:', err);
-      setError('Unable to access camera. Please check permissions.');
+      setError(`Unable to access camera: ${err.message || 'Unknown error'}`);
       toast({
         title: "Camera Error",
         description: "Unable to access camera. Please check your permissions.",
@@ -61,6 +71,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
   }, [isMobile, toast]);
 
   const stopCamera = useCallback(() => {
+    console.log('Stopping camera...');
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
       setStream(null);
@@ -69,6 +80,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
   }, [stream]);
 
   const captureImage = useCallback(() => {
+    console.log('Capturing image...');
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
@@ -84,6 +96,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
         
         // Convert to data URL and pass to parent
         const imageDataUrl = canvas.toDataURL('image/jpeg');
+        console.log('Image captured successfully');
         setCapturedImage(imageDataUrl);
         onImageCapture(imageDataUrl);
         
@@ -92,16 +105,25 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
           title: "Image captured!",
           description: "Analyzing your product...",
         });
+      } else {
+        console.error('Could not get canvas context');
       }
+    } else {
+      console.error('Video or canvas ref is null');
+      if (!videoRef.current) console.error('Video ref is null');
+      if (!canvasRef.current) console.error('Canvas ref is null');
     }
   }, [onImageCapture, toast]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    console.log('File upload triggered');
     const file = event.target.files?.[0];
     if (file) {
+      console.log('File selected:', file.name, file.type, file.size);
       const reader = new FileReader();
       reader.onload = (e) => {
         const imageDataUrl = e.target?.result as string;
+        console.log('File read complete');
         setCapturedImage(imageDataUrl);
         onImageCapture(imageDataUrl);
         
@@ -110,16 +132,30 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
           description: "Analyzing your product...",
         });
       };
+      reader.onerror = (e) => {
+        console.error('Error reading file:', e);
+      };
       reader.readAsDataURL(file);
     }
   };
 
   const resetCamera = () => {
+    console.log('Resetting camera...');
     setCapturedImage(null);
     if (!isActive) {
       startCamera();
     }
   };
+
+  // Debug check for MediaDevices API
+  useEffect(() => {
+    if (navigator.mediaDevices) {
+      console.log('MediaDevices API is available');
+    } else {
+      console.error('MediaDevices API is not available in this browser');
+      setError('Your browser does not support camera access');
+    }
+  }, []);
 
   return (
     <div className="flex flex-col items-center w-full max-w-md mx-auto">
@@ -158,6 +194,8 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 autoPlay 
                 playsInline 
                 className="w-full h-full object-cover"
+                onCanPlay={() => console.log('Video can play now!')}
+                onError={(e) => console.error('Video error:', e)}
               />
             ) : (
               <div className="flex flex-col items-center justify-center w-full h-full p-6 text-center">
