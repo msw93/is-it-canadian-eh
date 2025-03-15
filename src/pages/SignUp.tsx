@@ -7,10 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { toast } from "@/components/ui/use-toast";
+import EmailConfirmation from '@/components/auth/EmailConfirmation';
 
 const SignUp: React.FC = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
   
   const form = useForm({
     defaultValues: {
@@ -37,12 +40,14 @@ const SignUp: React.FC = () => {
       
       if (error) throw error;
       
+      // Set the email for confirmation screen
+      setRegisteredEmail(data.email);
+      setShowConfirmation(true);
+      
       toast({
         title: "Account created successfully",
         description: "Please check your email to confirm your account.",
       });
-      
-      navigate('/');
     } catch (error: any) {
       toast({
         title: "Error creating account",
@@ -53,6 +58,17 @@ const SignUp: React.FC = () => {
       setIsLoading(false);
     }
   };
+
+  if (showConfirmation) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light relative">
+        <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>
+        <div className="w-full max-w-md p-6 rounded-lg bg-white/90 backdrop-blur-sm shadow-lg border border-gray-200">
+          <EmailConfirmation email={registeredEmail} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light relative">
