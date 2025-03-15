@@ -2,8 +2,14 @@
 import React from 'react';
 import Header from '@/components/Header';
 import ProductAnalyzer from '@/components/ProductAnalyzer';
+import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 
 const Index = () => {
+  const navigate = useNavigate();
+  const { isLoggedIn, user } = useAuth();
+  
   return (
     <div className="min-h-screen flex flex-col bg-canada-light relative overflow-hidden">
       <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>
@@ -24,6 +30,23 @@ const Index = () => {
         </div>
         
         <ProductAnalyzer />
+        
+        {!isLoggedIn || (isLoggedIn && user?.tier === 'free') ? (
+          <div className="w-full max-w-md mx-auto mt-10 border border-canada-red/20 rounded-lg p-5 bg-white/70 backdrop-blur-sm shadow-sm">
+            <div className="text-center">
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Unlock Unlimited Product Checks</h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Upgrade to our Premium plan for unlimited searches and more Canadian product insights.
+              </p>
+              <Button 
+                onClick={() => navigate('/pricing')} 
+                className="bg-canada-red hover:bg-canada-red/90"
+              >
+                View Pricing
+              </Button>
+            </div>
+          </div>
+        ) : null}
         
         <div className="w-full max-w-md mx-auto mt-8 text-center">
           <p className="text-xs text-gray-500">
