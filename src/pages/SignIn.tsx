@@ -36,7 +36,7 @@ const SignIn: React.FC = () => {
         description: "Welcome back!",
       });
       
-      navigate('/');
+      navigate('/app');
     } catch (error: any) {
       toast({
         title: "Error signing in",

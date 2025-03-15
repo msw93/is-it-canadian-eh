@@ -45,6 +45,15 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+    
+    /* Additional colors for the playful landing page */
+    --soft-green: 88 70% 94%;
+    --soft-yellow: 49 98% 91%;
+    --soft-orange: 25 98% 82%;
+    --soft-purple: 248 100% 94%;
+    --soft-pink: 350 100% 93%;
+    --soft-peach: 24 94% 91%;
+    --soft-blue: 217 94% 91%;
   }
 
   .dark {
@@ -139,5 +148,58 @@
     100% {
       transform: translateX(100%);
     }
+  }
+  
+  /* Additional utility classes for the landing page */
+  .hover-scale {
+    @apply transition-transform duration-300 hover:scale-105;
+  }
+  
+  .bg-soft-green {
+    @apply bg-[hsl(var(--soft-green))];
+  }
+  
+  .bg-soft-yellow {
+    @apply bg-[hsl(var(--soft-yellow))];
+  }
+  
+  .bg-soft-orange {
+    @apply bg-[hsl(var(--soft-orange))];
+  }
+  
+  .bg-soft-purple {
+    @apply bg-[hsl(var(--soft-purple))];
+  }
+  
+  .bg-soft-pink {
+    @apply bg-[hsl(var(--soft-pink))];
+  }
+  
+  .bg-soft-peach {
+    @apply bg-[hsl(var(--soft-peach))];
+  }
+  
+  .bg-soft-blue {
+    @apply bg-[hsl(var(--soft-blue))];
+  }
+  
+  .canada-light {
+    background-color: #FEF7F7;
+  }
+  
+  .canada-red {
+    color: #CE2028;
+  }
+  
+  .bg-canada-red {
+    background-color: #CE2028;
+  }
+  
+  .bg-canada-light {
+    background-color: #FEF7F7;
+  }
+  
+  .border-canada-red {
+    border-color: #CE2028;
   }
 }

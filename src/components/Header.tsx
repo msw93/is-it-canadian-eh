@@ -59,7 +59,7 @@ const Header: React.FC = () => {
   return (
     <header className="relative z-10 w-full py-4 px-4 md:px-6 flex items-center justify-between bg-white/80 backdrop-blur-md border-b border-gray-100">
       <div className="flex items-center space-x-2">
-        <Link to="/" className="text-canada-red font-semibold text-lg tracking-tight">
+        <Link to="/app" className="text-canada-red font-semibold text-lg tracking-tight">
           Is It Canadian, Eh?
         </Link>
       </div>
@@ -67,9 +67,9 @@ const Header: React.FC = () => {
       <NavigationMenu className="hidden md:flex">
         <NavigationMenuList>
           <NavigationMenuItem>
-            <Link to="/">
+            <Link to="/app">
               <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                Home
+                Dashboard
               </NavigationMenuLink>
             </Link>
           </NavigationMenuItem>
@@ -85,7 +85,7 @@ const Header: React.FC = () => {
       
       <div className="flex items-center space-x-3">
         <Button variant="ghost" size="icon" asChild className="rounded-full text-gray-600 hover:text-canada-red transition-colors">
-          <Link to="/">
+          <Link to="/app">
             <Camera className="h-5 w-5" />
           </Link>
         </Button>
