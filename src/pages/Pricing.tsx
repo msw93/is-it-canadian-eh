@@ -4,22 +4,16 @@ import { Check, X } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useUser } from '@clerk/clerk-react';
+import Header from '@/components/Header';
 
 const Pricing = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, openLogin } = useAuth();
+  const { isSignedIn, user } = useUser();
 
   const handleSubscribe = (tier: 'free' | 'premium') => {
-    if (!isLoggedIn) {
-      openLogin(() => {
-        if (tier === 'premium') {
-          // Would redirect to payment page in a real implementation
-          console.log('Redirecting to payment for premium');
-        } else {
-          navigate('/');
-        }
-      });
+    if (!isSignedIn) {
+      navigate('/sign-in');
     } else {
       if (tier === 'premium') {
         // Would redirect to payment page in a real implementation
@@ -33,6 +27,8 @@ const Pricing = () => {
   return (
     <div className="min-h-screen flex flex-col bg-canada-light relative overflow-hidden">
       <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>
+      
+      <Header />
       
       <main className="flex-1 flex flex-col items-center py-12 px-4 relative z-10">
         <div className="text-center mb-12 animate-fade-in">

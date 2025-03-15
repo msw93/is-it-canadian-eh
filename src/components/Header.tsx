@@ -1,9 +1,8 @@
 
 import React from 'react';
-import { CircleUser, Camera, Menu, LogOut } from 'lucide-react';
+import { Camera, Menu, LogOut } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,10 +20,18 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
+import { useUser, useClerk } from '@clerk/clerk-react';
 
 const Header: React.FC = () => {
   const location = useLocation();
-  const { isLoggedIn, user, logout, openLogin } = useAuth();
+  const navigate = useNavigate();
+  const { user, isSignedIn, isLoaded } = useUser();
+  const { signOut } = useClerk();
+  
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/');
+  };
   
   return (
     <header className="relative z-10 w-full py-4 px-4 md:px-6 flex items-center justify-between bg-white/80 backdrop-blur-md border-b border-gray-100">
@@ -60,32 +67,36 @@ const Header: React.FC = () => {
           </Link>
         </Button>
         
-        {isLoggedIn ? (
+        {isLoaded && isSignedIn && user ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full text-gray-600 hover:text-canada-red transition-colors">
-                <CircleUser className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="rounded-full text-gray-600 hover:text-canada-red transition-colors overflow-hidden">
+                <img 
+                  src={user.imageUrl} 
+                  alt="Profile" 
+                  className="h-8 w-8 rounded-full object-cover"
+                />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>
                 <div className="flex flex-col">
-                  <span>{user?.name}</span>
-                  <span className="text-xs text-gray-500">{user?.email}</span>
+                  <span>{user.fullName || user.username}</span>
+                  <span className="text-xs text-gray-500">{user.primaryEmailAddress?.emailAddress}</span>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>
                 <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 mr-2">
-                  {user?.tier === 'premium' ? 'Premium' : 'Free'}
+                  Free
                 </span>
-                {user?.tier === 'premium' ? 'Unlimited searches' : `${user?.searchesRemaining} searches left`}
+                5 searches left
               </DropdownMenuItem>
               <DropdownMenuItem>
                 My saved products
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={logout}>
+              <DropdownMenuItem onClick={handleSignOut}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Log out</span>
               </DropdownMenuItem>
@@ -96,7 +107,7 @@ const Header: React.FC = () => {
             variant="outline" 
             size="sm" 
             className="hidden md:flex" 
-            onClick={() => openLogin()}
+            onClick={() => navigate('/sign-in')}
           >
             Log In
           </Button>
