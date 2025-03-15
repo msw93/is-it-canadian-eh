@@ -1,7 +1,8 @@
 
-import React, { createContext, useState, useCallback } from 'react';
+import React, { createContext, useState, useCallback, useEffect } from 'react';
 import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
+import { supabase } from '@/integrations/supabase/client';
 
 // User type definition
 export type User = {
@@ -20,6 +21,8 @@ export type AuthContextType = {
   signup: (email: string, password: string, name: string) => Promise<void>;
   logout: () => void;
   openLogin: (onSuccess?: () => void) => void;
+  devModeLogin: () => void; // Added dev mode login method
+  isDevMode: boolean; // Flag to indicate if dev mode is active
 };
 
 // Create the context
@@ -30,20 +33,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [onLoginSuccess, setOnLoginSuccess] = useState<(() => void) | undefined>(undefined);
+  const [isDevMode, setIsDevMode] = useState(false);
+  
+  // Check for existing session on load
+  useEffect(() => {
+    const checkSession = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        // Get user from Supabase session
+        const { id, email } = data.session.user;
+        setUser({
+          id,
+          email: email || 'user@example.com',
+          name: email?.split('@')[0] || 'User',
+          tier: 'free',
+          searchesRemaining: 5
+        });
+      }
+    };
+    
+    checkSession();
+    
+    // Listen for auth changes
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        const { id, email } = session.user;
+        setUser({
+          id,
+          email: email || 'user@example.com',
+          name: email?.split('@')[0] || 'User',
+          tier: 'free',
+          searchesRemaining: 5
+        });
+      }
+      if (event === 'SIGNED_OUT') {
+        setUser(null);
+      }
+    });
+    
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
   
   const login = async (email: string, password: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      // Mock user data
-      setUser({
-        id: '1',
+      // Attempt to sign in with Supabase
+      const { error } = await supabase.auth.signInWithPassword({
         email,
-        name: email.split('@')[0],
-        tier: 'free',
-        searchesRemaining: 5
+        password
       });
+      
+      if (error) throw error;
+      
+      // Note: User will be set by the auth listener
       
       toast({
         title: "Logged in successfully",
@@ -56,10 +99,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         onLoginSuccess();
         setOnLoginSuccess(undefined);
       }
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Login error:", error);
       toast({
         title: "Login failed",
-        description: "Invalid email or password",
+        description: error.message || "Invalid email or password",
         variant: "destructive",
       });
     }
@@ -67,21 +111,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   
   const signup = async (email: string, password: string, name: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      // Mock user data
-      setUser({
-        id: '1',
+      // Sign up with Supabase
+      const { error } = await supabase.auth.signUp({
         email,
-        name: name || email.split('@')[0],
-        tier: 'free',
-        searchesRemaining: 5
+        password,
+        options: {
+          data: {
+            name
+          }
+        }
       });
+      
+      if (error) throw error;
       
       toast({
         title: "Account created",
-        description: "Welcome to Is It Canadian, Eh?",
+        description: "Please check your email to confirm your account.",
       });
       
       setIsLoginOpen(false);
@@ -90,17 +135,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         onLoginSuccess();
         setOnLoginSuccess(undefined);
       }
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Signup error:", error);
       toast({
         title: "Signup failed",
-        description: "Could not create your account",
+        description: error.message || "Could not create your account",
         variant: "destructive",
       });
     }
   };
   
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
     setUser(null);
+    setIsDevMode(false);
     toast({
       title: "Logged out",
       description: "You've been logged out successfully",
@@ -114,6 +162,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoginOpen(true);
   }, []);
   
+  // Dev mode login - allows bypassing Supabase auth during development
+  const devModeLogin = useCallback(() => {
+    // Set a mock user
+    setUser({
+      id: 'dev-user-123',
+      email: 'dev@example.com',
+      name: 'Developer',
+      tier: 'premium', // Give premium tier for testing all features
+      searchesRemaining: 999
+    });
+    setIsDevMode(true);
+    
+    toast({
+      title: "DEV MODE ACTIVE",
+      description: "You're now using development mode authentication",
+      variant: "default",
+    });
+  }, []);
+  
   return (
     <AuthContext.Provider value={{ 
       isLoggedIn: !!user, 
@@ -121,7 +188,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       login, 
       signup, 
       logout,
-      openLogin
+      openLogin,
+      devModeLogin,
+      isDevMode
     }}>
       {children}
       <LoginDialog 
