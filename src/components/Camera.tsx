@@ -1,4 +1,3 @@
-
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { Camera, X, Image, AlertCircle } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -17,54 +16,118 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [browserSupport, setBrowserSupport] = useState<{
+    getUserMedia: boolean;
+    mediaDevices: boolean;
+  }>({
+    getUserMedia: false,
+    mediaDevices: false
+  });
   const { toast } = useToast();
 
   useEffect(() => {
+    console.log('=========== CAMERA DEBUG ===========');
     console.log('CameraComponent mounted');
-    // Check if we're on mobile
-    setIsMobile(window.matchMedia("(max-width: 768px)").matches);
     
-    // Clean up function to stop the stream when component unmounts
+    const mobile = window.matchMedia("(max-width: 768px)").matches;
+    setIsMobile(mobile);
+    console.log('Device type:', mobile ? 'Mobile' : 'Desktop');
+    
+    const hasGetUserMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    const hasMediaDevices = !!navigator.mediaDevices;
+    
+    setBrowserSupport({
+      getUserMedia: hasGetUserMedia,
+      mediaDevices: hasMediaDevices
+    });
+    
+    console.log('Browser support:', {
+      getUserMedia: hasGetUserMedia ? 'Yes' : 'No',
+      mediaDevices: hasMediaDevices ? 'Yes' : 'No',
+      userAgent: navigator.userAgent
+    });
+
+    if (!hasMediaDevices) {
+      setError('Your browser does not support camera access (MediaDevices API missing)');
+      console.error('MediaDevices API is not available in this browser');
+    } else if (!hasGetUserMedia) {
+      setError('Your browser does not support camera access (getUserMedia missing)');
+      console.error('getUserMedia is not available in this browser');
+    }
+    
     return () => {
       if (stream) {
         console.log('Stopping camera stream on component unmount');
         stream.getTracks().forEach(track => track.stop());
       }
     };
-  }, [stream]);
+  }, []);
 
   const startCamera = useCallback(async () => {
     console.log('Starting camera...');
     try {
       setError(null);
+      
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera API not supported in this browser');
+      }
+      
       const constraints = {
         video: {
           facingMode: isMobile ? "environment" : "user",
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
         }
       };
       
       console.log('Camera constraints:', JSON.stringify(constraints));
-      console.log('Requesting camera access with constraints:', constraints);
       
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoDevices = devices.filter(device => device.kind === 'videoinput');
+      console.log('Available video devices:', videoDevices.map(d => ({
+        deviceId: d.deviceId.substring(0, 5) + '...',
+        label: d.label || 'Unnamed camera'
+      })));
+      
+      console.log('Requesting camera access with constraints');
       const mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-      console.log('Camera access granted!', mediaStream);
+      console.log('Camera access granted!', mediaStream.id);
       setStream(mediaStream);
       
       if (videoRef.current) {
         console.log('Setting video source object');
         videoRef.current.srcObject = mediaStream;
+        videoRef.current.onloadedmetadata = () => {
+          console.log('Video metadata loaded, dimensions:', {
+            videoWidth: videoRef.current?.videoWidth,
+            videoHeight: videoRef.current?.videoHeight
+          });
+        };
         setIsActive(true);
       } else {
         console.error('Video ref is null, cannot set srcObject');
+        throw new Error('Video element not found');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error accessing camera:', err);
-      setError(`Unable to access camera: ${err.message || 'Unknown error'}`);
+      let errorMessage = 'Unable to access camera';
+      
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        errorMessage = 'Camera permission denied. Please allow camera access in your browser settings.';
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        errorMessage = 'No camera found on this device.';
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        errorMessage = 'Camera is already in use by another application.';
+      } else if (err.name === 'OverconstrainedError') {
+        errorMessage = 'Camera constraints not satisfied. Try a different camera.';
+      } else if (err.name === 'TypeError') {
+        errorMessage = 'Invalid camera constraints provided.';
+      }
+      
+      setError(`${errorMessage} (${err.name})`);
       toast({
         title: "Camera Error",
-        description: "Unable to access camera. Please check your permissions.",
+        description: errorMessage,
         variant: "destructive",
       });
     }
@@ -73,10 +136,17 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
   const stopCamera = useCallback(() => {
     console.log('Stopping camera...');
     if (stream) {
-      stream.getTracks().forEach(track => track.stop());
+      stream.getTracks().forEach(track => {
+        console.log(`Stopping track: ${track.kind}`, track.label);
+        track.stop();
+      });
       setStream(null);
     }
     setIsActive(false);
+    
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
   }, [stream]);
 
   const captureImage = useCallback(() => {
@@ -85,22 +155,18 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       const video = videoRef.current;
       const canvas = canvasRef.current;
       
-      // Set canvas dimensions to match video
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       
-      // Draw the video frame on the canvas
       const context = canvas.getContext('2d');
       if (context) {
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        // Convert to data URL and pass to parent
         const imageDataUrl = canvas.toDataURL('image/jpeg');
         console.log('Image captured successfully');
         setCapturedImage(imageDataUrl);
         onImageCapture(imageDataUrl);
         
-        // Animation and feedback
         toast({
           title: "Image captured!",
           description: "Analyzing your product...",
@@ -147,16 +213,6 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     }
   };
 
-  // Debug check for MediaDevices API
-  useEffect(() => {
-    if (navigator.mediaDevices) {
-      console.log('MediaDevices API is available');
-    } else {
-      console.error('MediaDevices API is not available in this browser');
-      setError('Your browser does not support camera access');
-    }
-  }, []);
-
   return (
     <div className="flex flex-col items-center w-full max-w-md mx-auto">
       <Card className="glass-card relative overflow-hidden w-full aspect-[3/4] mb-4">
@@ -166,9 +222,12 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
             <AlertCircle className="w-12 h-12 text-canada-red mb-4" />
             <p className="text-gray-700 mb-4">{error}</p>
-            <Button onClick={startCamera} className="bg-canada-red hover:bg-canada-red/90 text-white">
+            <Button onClick={startCamera} className="bg-canada-red hover:bg-canada-red/90 text-white mb-2">
               Try Again
             </Button>
+            <div className="text-xs text-gray-500 mt-2">
+              <p>Camera Support: {browserSupport.mediaDevices ? '✅' : '❌'} API / {browserSupport.getUserMedia ? '✅' : '❌'} Access</p>
+            </div>
           </div>
         )}
         
@@ -192,16 +251,26 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
               <video 
                 ref={videoRef} 
                 autoPlay 
-                playsInline 
+                playsInline
+                muted
                 className="w-full h-full object-cover"
-                onCanPlay={() => console.log('Video can play now!')}
-                onError={(e) => console.error('Video error:', e)}
+                onCanPlay={() => console.log('Video can now play')}
+                onError={(e) => {
+                  console.error('Video element error:', e);
+                  const errorCode = e.currentTarget?.error?.code || 'unknown';
+                  const errorMessage = e.currentTarget?.error?.message || 'Unknown video error';
+                  console.error(`Video error code: ${errorCode}, message: ${errorMessage}`);
+                  setError(`Video loading error: ${errorMessage}`);
+                }}
               />
             ) : (
               <div className="flex flex-col items-center justify-center w-full h-full p-6 text-center">
                 <Camera className="w-16 h-16 text-canada-red mb-4 animate-pulse" />
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
-                <Button onClick={startCamera} className="bg-canada-red hover:bg-canada-red/90 text-white mb-4">
+                <Button 
+                  onClick={startCamera} 
+                  className="bg-canada-red hover:bg-canada-red/90 text-white mb-4"
+                >
                   Start Camera
                 </Button>
                 <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors">
@@ -237,3 +306,4 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
 };
 
 export default CameraComponent;
+
