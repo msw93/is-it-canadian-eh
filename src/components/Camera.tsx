@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Camera as CameraIcon, X, Image, AlertCircle } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,6 +26,28 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     debug: true // Enable debug mode for verbose logging
   });
 
+  // Add effect to log component state changes
+  useEffect(() => {
+    console.log('Camera component state:', {
+      isActive,
+      capturedImage: capturedImage ? 'Image captured' : null,
+      error,
+      browserSupport
+    });
+  }, [isActive, capturedImage, error, browserSupport]);
+
+  // Debug handler for start camera click
+  const handleStartCamera = () => {
+    console.log('Start camera button clicked');
+    startCamera();
+  };
+
+  // Debug handler for file upload
+  const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    console.log('File input change detected');
+    handleFileUpload(event);
+  };
+
   return (
     <div className="flex flex-col items-center w-full max-w-md mx-auto">
       <Card className="glass-card relative overflow-hidden w-full aspect-[3/4] mb-4">
@@ -35,7 +57,10 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
             <AlertCircle className="w-12 h-12 text-canada-red mb-4" />
             <p className="text-gray-700 mb-4">{error}</p>
-            <Button onClick={startCamera} className="bg-canada-red hover:bg-canada-red/90 text-white mb-2">
+            <Button 
+              onClick={handleStartCamera} 
+              className="bg-canada-red hover:bg-canada-red/90 text-white mb-2"
+            >
               Try Again
             </Button>
             <div className="text-xs text-gray-500 mt-2">
@@ -80,20 +105,22 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 <CameraIcon className="w-16 h-16 text-canada-red mb-4 animate-pulse" />
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
                 <Button 
-                  onClick={startCamera} 
-                  className="bg-canada-red hover:bg-canada-red/90 text-white mb-4"
+                  onClick={handleStartCamera} 
+                  className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3"
+                  size="lg"
                 >
                   Start Camera
                 </Button>
-                <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors">
+                <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2">
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={handleFileUpload}
+                    onChange={handleFileInputChange}
                     className="hidden"
+                    id="camera-file-upload"
                   />
                   <Image className="w-4 h-4" />
-                  <span>Upload image instead</span>
+                  <span className="underline">Upload image instead</span>
                 </label>
               </div>
             )}
