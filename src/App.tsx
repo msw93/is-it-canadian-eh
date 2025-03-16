@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import ProductAnalyzer from './components/ProductAnalyzer';
@@ -7,9 +8,9 @@ import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Pricing from './pages/Pricing';
 import CameraDebug from './pages/CameraDebug';
-import { AuthProvider } from './hooks/useAuth';
-import { Toaster } from "@/components/ui/toaster"
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { AuthProvider } from './contexts/AuthContext';
+import { Toaster } from "@/components/ui/toaster";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SimpleWebcam from './pages/SimpleWebcam';
 
 const queryClient = new QueryClient();
@@ -24,7 +25,13 @@ function App() {
         <Router>
           <Routes>
             <Route path="/" element={<ProductAnalyzer />} />
-            <Route path="/result" element={<Result />} />
+            <Route path="/result" element={
+              <Result 
+                result={null} 
+                isLoading={false} 
+                onReset={() => {}} 
+              />
+            } />
             <Route path="/sign-in" element={<SignIn />} />
             <Route path="/sign-up" element={<SignUp />} />
             <Route path="/pricing" element={<Pricing />} />

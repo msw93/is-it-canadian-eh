@@ -1,6 +1,6 @@
 
 import { useContext } from 'react';
-import { AuthContext } from '@/contexts/AuthContext';
+import { AuthContext, AuthProvider } from '@/contexts/AuthContext';
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -9,3 +9,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+export { AuthProvider };
