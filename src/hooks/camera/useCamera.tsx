@@ -15,22 +15,33 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
   const [videoWidth, setVideoWidth] = useState(0);
   const [videoHeight, setVideoHeight] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
   
   // Check browser support for camera
   const browserSupport = checkBrowserSupport();
   
+  // Ensure the video element is created and available
   useEffect(() => {
     if (debug) {
-      console.log('Camera hook initialized with browser support:', browserSupport);
+      console.log('Camera hook initializing with browser support:', browserSupport);
       console.log('User agent:', navigator.userAgent);
-      console.log('Video ref available:', videoRef.current ? 'Yes ✅' : 'No ❌');
     }
     
-    // Create video element and append to DOM if ref is null
-    // This ensures videoRef is always available
-    if (!videoRef.current && debug) {
-      console.log('Creating video element programmatically to ensure it exists');
-    }
+    // Check if videoRef is available
+    const checkVideoElement = () => {
+      if (videoRef.current) {
+        if (debug) console.log('Video element is available ✅');
+        setIsInitialized(true);
+      } else {
+        if (debug) console.log('Video element is not available ❌');
+        
+        // Try again on next animation frame to ensure DOM is fully rendered
+        requestAnimationFrame(checkVideoElement);
+      }
+    };
+    
+    // Initial check
+    checkVideoElement();
     
     // Clean up function
     return () => {
@@ -46,7 +57,8 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
     setVideoWidth,
     setVideoHeight,
     browserSupport,
-    debug
+    debug,
+    isInitialized
   });
   
   // Image handling (capture/upload/reset)
@@ -81,7 +93,8 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
     stopCamera,
     captureImage,
     handleFileUpload,
-    resetCamera
+    resetCamera,
+    isInitialized
   };
 };
 

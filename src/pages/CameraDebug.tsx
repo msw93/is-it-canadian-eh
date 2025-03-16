@@ -69,17 +69,22 @@ const CameraDebug: React.FC = () => {
         });
     }
 
-    // Set initialized state to true when component is mounted
-    // This ensures the video ref is properly initialized
-    setIsInitialized(true);
+    // Create a hidden video element to ensure it's available
+    const checkVideoElement = () => {
+      if (videoRef.current) {
+        console.log('Video element reference check: Available ✅');
+        setIsInitialized(true);
+      } else {
+        console.log('Video element reference check: Not available ❌');
+        // Try again on next animation frame
+        requestAnimationFrame(checkVideoElement);
+      }
+    };
+    
+    // Check immediately and also after a short delay
+    checkVideoElement();
+    setTimeout(checkVideoElement, 500);
   }, []);
-  
-  // Verify video ref is available before using it
-  useEffect(() => {
-    if (isInitialized) {
-      console.log('Video element reference check:', videoRef.current ? 'Available ✅' : 'Not available ❌');
-    }
-  }, [isInitialized]);
   
   const startCamera = async () => {
     const timestamp = new Date().toISOString();
@@ -90,11 +95,21 @@ const CameraDebug: React.FC = () => {
         throw new Error("Your browser doesn't support camera access");
       }
       
+      // Check if video element is available
+      if (!isInitialized) {
+        console.error(`[${timestamp}] Camera not fully initialized yet`);
+        toast({
+          title: "Camera Error",
+          description: "Camera not fully initialized yet. Please wait a moment.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
       // Enhanced verification of video element
       if (!videoRef.current) {
         console.error(`[${timestamp}] Video element reference is not available`);
-        // Instead of throwing error, try to handle it
-        setError("Video element reference is not available. Please refresh the page and try again.");
+        setError("Video element reference is not available. Please refresh the page.");
         toast({
           title: "Camera Error",
           description: "Video element not available. Please refresh the page.",
@@ -255,12 +270,15 @@ const CameraDebug: React.FC = () => {
             </span>
           </p>
           <p className="text-xs text-gray-500 mt-1">
-            Video Element: {isInitialized ? (videoRef.current ? "✅ Ready" : "❌ Not available") : "⏳ Initializing..."}
+            Video Element: {isInitialized ? 
+              (videoRef.current ? "✅ Ready" : "❌ Not available") : 
+              "⏳ Initializing..."}
           </p>
         </div>
         
         <div className="border rounded-lg overflow-hidden bg-white shadow-sm aspect-[3/4] mb-4 relative">
-          {isActive ? (
+          {/* Always have the video element in the DOM, but hidden when not active */}
+          <div className={isActive ? "" : "hidden"}>
             <video 
               ref={videoRef} 
               autoPlay 
@@ -276,8 +294,15 @@ const CameraDebug: React.FC = () => {
                 console.error(`Video error code: ${errorCode}, message: ${errorMessage}`);
               }}
             />
-          ) : (
+          </div>
+          
+          {!isActive && (
             <div className="flex flex-col items-center justify-center h-full p-4 text-center">
+              {/* Hidden video element for initialization */}
+              <div className="hidden">
+                <video ref={videoRef} muted playsInline />
+              </div>
+              
               <Camera className="w-16 h-16 text-gray-400 mb-4" />
               <p className="text-gray-600">Camera preview will appear here</p>
               {error && (
@@ -299,6 +324,7 @@ const CameraDebug: React.FC = () => {
             >
               <Camera className="mr-2 h-5 w-5" />
               Start Camera
+              {!isInitialized && " (Initializing...)"}
             </Button>
           ) : (
             <Button 
@@ -319,7 +345,7 @@ const CameraDebug: React.FC = () => {
           <p>mediaDevices API: {browserSupport.mediaDevices ? 'Available' : 'Not Available'}</p>
           <p>getUserMedia API: {browserSupport.getUserMedia ? 'Available' : 'Not Available'}</p>
           <p>Camera permission: {permissionState}</p>
-          <p>Video element: {isInitialized ? (videoRef.current ? 'Available' : 'Not available') : 'Initializing...'}</p>
+          <p>Video element: {isInitialized ? (videoRef.current ? 'Available ✅' : 'Not available ❌') : 'Initializing...'}</p>
           <p className="font-semibold mt-3 mb-1">Camera Constraints Used:</p>
           <pre className="text-xs overflow-auto">
             {JSON.stringify({

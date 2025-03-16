@@ -1,12 +1,9 @@
 
+import React from 'react';
+
 export interface UseCameraProps {
   onImageCapture: (imageDataUrl: string) => void;
   debug?: boolean;
-}
-
-export interface BrowserSupport {
-  mediaDevices: boolean;
-  getUserMedia: boolean;
 }
 
 export interface UseCameraReturn {
@@ -15,10 +12,14 @@ export interface UseCameraReturn {
   capturedImage: string | null;
   isActive: boolean;
   error: string | null;
-  browserSupport: BrowserSupport;
+  browserSupport: {
+    mediaDevices: boolean;
+    getUserMedia: boolean;
+  };
   startCamera: () => Promise<void>;
   stopCamera: () => void;
   captureImage: () => void;
   handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   resetCamera: () => void;
+  isInitialized: boolean;
 }

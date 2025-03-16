@@ -10,8 +10,6 @@ interface CameraComponentProps {
 }
 
 const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => {
-  const [isInitialized, setIsInitialized] = useState(false);
-  
   const {
     videoRef,
     canvasRef,
@@ -22,54 +20,42 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     startCamera,
     captureImage,
     handleFileUpload,
-    resetCamera
+    resetCamera,
+    isInitialized
   } = useCamera({ 
     onImageCapture, 
     debug: true // Enable debug mode for verbose logging
   });
 
-  // Mark as initialized after videoRef is set and component is mounted
-  useEffect(() => {
-    const checkVideoRef = () => {
-      const isVideoRefAvailable = !!videoRef.current;
-      console.log('Camera component initialized, video ref:', 
-        isVideoRefAvailable ? 'Available ✅' : 'Not available ❌');
-      
-      // Only set as initialized when videoRef is available
-      if (isVideoRefAvailable && !isInitialized) {
-        setIsInitialized(true);
-      }
-    };
-    
-    // Check immediately
-    checkVideoRef();
-    
-    // Also check on next animation frame to ensure DOM is fully rendered
-    requestAnimationFrame(() => {
-      checkVideoRef();
-    });
-  }, [videoRef, isInitialized]);
-  
+  // Log component state changes for debugging
   useEffect(() => {
     console.log('Camera component state:', {
       isActive,
       capturedImage: capturedImage ? 'Image captured' : null,
       error,
       browserSupport,
-      videoRef: videoRef.current ? 'Available' : 'Not available',
+      videoRef: videoRef.current ? 'Available ✅' : 'Not available ❌',
       isInitialized
     });
+
+    // Log video element details when available
+    if (videoRef.current) {
+      console.log('Video element details:', {
+        width: videoRef.current.width,
+        height: videoRef.current.height,
+        offsetWidth: videoRef.current.offsetWidth,
+        offsetHeight: videoRef.current.offsetHeight,
+        clientWidth: videoRef.current.clientWidth,
+        clientHeight: videoRef.current.clientHeight,
+        classList: Array.from(videoRef.current.classList)
+      });
+    }
   }, [isActive, capturedImage, error, browserSupport, videoRef, isInitialized]);
 
   const handleStartCamera = () => {
     console.log('Start camera button clicked - timestamp:', new Date().toISOString());
     console.log('Video ref before start:', videoRef.current ? 'Available ✅' : 'Not available ❌');
-    
-    if (!videoRef.current) {
-      console.error('Video element not available when trying to start camera');
-      return;
-    }
-    
+    console.log('Is initialized:', isInitialized);
     startCamera();
   };
 
@@ -145,6 +131,11 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
               />
             ) : (
               <div className="flex flex-col items-center justify-center w-full h-full p-6 text-center">
+                {/* This div ensures the video element exists in the DOM even when not active */}
+                <div className="hidden">
+                  <video ref={videoRef} muted playsInline />
+                </div>
+                
                 <CameraIcon className="w-16 h-16 text-canada-red mb-4 animate-pulse" />
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
                 <div className="w-full">
@@ -155,6 +146,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                     disabled={!isInitialized || !videoRef.current}
                   >
                     Start Camera
+                    {!isInitialized && " (Initializing...)"}
                   </Button>
                   
                   <div className="text-xs text-amber-600 mb-3">

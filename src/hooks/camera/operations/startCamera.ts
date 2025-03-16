@@ -13,6 +13,7 @@ interface StartCameraProps {
   setVideoHeight: React.Dispatch<React.SetStateAction<number>>;
   browserSupport: { mediaDevices: boolean; getUserMedia: boolean };
   debug?: boolean;
+  isInitialized?: boolean;
 }
 
 export const useStartCamera = ({
@@ -22,7 +23,8 @@ export const useStartCamera = ({
   setVideoWidth,
   setVideoHeight,
   browserSupport,
-  debug = false
+  debug = false,
+  isInitialized = false
 }: StartCameraProps) => {
   const { toast } = useToast();
 
@@ -37,17 +39,29 @@ export const useStartCamera = ({
         console.log('screen dimensions:', window.innerWidth, 'x', window.innerHeight);
         console.log('pixel ratio:', window.devicePixelRatio);
         console.log('videoRef current:', !!videoRef.current);
+        console.log('isInitialized:', isInitialized);
+      }
+      
+      // Verify initialization and video element availability
+      if (!isInitialized) {
+        const errorMsg = "Camera component not fully initialized yet. Please wait a moment.";
+        if (debug) console.error(errorMsg);
+        toast({
+          title: "Initialization Error",
+          description: errorMsg,
+          variant: "destructive"
+        });
+        throw new Error(errorMsg);
       }
       
       // Perform an explicit check of videoRef before proceeding
       if (!videoRef.current) {
-        const errorMsg = "Video element reference is not available";
-        console.error(errorMsg);
+        const errorMsg = "Video element reference is not available. Please refresh the page.";
+        if (debug) console.error(errorMsg);
         
-        // Make this a descriptive error that users can understand
         toast({
           title: "Camera Error",
-          description: "Camera initialization failed. Please try refreshing the page.",
+          description: errorMsg,
           variant: "destructive"
         });
         
@@ -157,5 +171,5 @@ export const useStartCamera = ({
         variant: "destructive"
       });
     }
-  }, [toast, browserSupport, debug, videoRef, setIsActive, setError, setVideoWidth, setVideoHeight]);
+  }, [toast, browserSupport, debug, videoRef, isInitialized, setIsActive, setError, setVideoWidth, setVideoHeight]);
 };

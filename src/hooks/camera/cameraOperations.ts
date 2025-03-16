@@ -10,6 +10,7 @@ interface CameraOperationsProps {
   setVideoHeight: React.Dispatch<React.SetStateAction<number>>;
   browserSupport: { mediaDevices: boolean; getUserMedia: boolean };
   debug?: boolean;
+  isInitialized?: boolean;
 }
 
 export const useCameraOperations = (props: CameraOperationsProps) => {
