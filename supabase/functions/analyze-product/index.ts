@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
@@ -24,6 +23,13 @@ serve(async (req) => {
     
     // Extract image content from data URL
     const base64Data = imageDataUrl.split(',')[1];
+    
+    // Log what we're sending to OpenAI - prompt part only to keep logs clean
+    console.log("Sending to OpenAI:");
+    console.log("System prompt: 'You are a product analyzer that specializes in identifying Canadian products. Analyze the image and determine if this product is made in Canada by a Canadian company. You need to provide detailed information in JSON format.'");
+    console.log("User prompt: 'Analyze this product and tell me if it is Canadian-made.'");
+    console.log("Image: [base64-encoded image data]");
+    console.log("Response format: JSON");
     
     // Call OpenAI API to analyze the image
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -65,15 +71,18 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    console.log("OpenAI response received");
+    console.log("Full Response from OpenAI:");
+    console.log(JSON.stringify(data, null, 2));
     
     let analysisContent;
     try {
       // Try to parse the content as JSON
       analysisContent = JSON.parse(data.choices[0].message.content);
+      console.log("Parsed analysis content:", JSON.stringify(analysisContent, null, 2));
     } catch (e) {
       // If parsing fails, use a default structure and add the text response
       console.error('Failed to parse OpenAI response as JSON:', e);
+      console.log("Raw content that failed to parse:", data.choices[0].message.content);
       analysisContent = {
         isCanadian: false,
         product: 'Unknown Product',
@@ -99,6 +108,8 @@ serve(async (req) => {
       alternatives: analysisContent.alternatives || []
     };
 
+    console.log("Final response sent to frontend:", JSON.stringify(result, null, 2));
+
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
@@ -122,7 +133,7 @@ serve(async (req) => {
         alternatives: []
       }),
       { 
-        status: 200, // Changing to 200 to avoid frontend errors
+        status: 200, // Using 200 to avoid frontend errors
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       }
     );
