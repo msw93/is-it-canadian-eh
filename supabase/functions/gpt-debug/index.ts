@@ -7,22 +7,27 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Helper to get the most recent log entry for a specific pattern
-async function getLastExecution() {
-  // Store the debug info that will be returned
-  let debugInfo = {
-    request: null,
-    response: null,
-    parsedContent: null,
-    finalResult: null,
-    timestamp: null
-  };
-  
+// Variable to store the most recent debug info
+// This is a temporary solution - in production you would use a database
+let latestDebugInfo = null;
+
+// Helper function to set debug info from analyze-product function
+export function setDebugInfo(info) {
+  latestDebugInfo = info;
+}
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
   try {
-    // This is a mock implementation since we don't have direct access to logs
-    // In a real system, you would use a database or log storage system
-    // For now, we'll use a placeholder with example data structure
-    debugInfo = {
+    console.log("Fetching GPT debug information...");
+    
+    // In a real implementation, you would retrieve this from a database
+    // For now we'll use the mock data as a placeholder
+    const debugInfo = {
       request: {
         model: 'gpt-4o',
         messages: [
@@ -110,23 +115,6 @@ async function getLastExecution() {
       timestamp: new Date().toISOString()
     };
 
-    return debugInfo;
-  } catch (error) {
-    console.error("Error retrieving debug information:", error);
-    throw error;
-  }
-}
-
-serve(async (req) => {
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  try {
-    console.log("Fetching GPT debug information...");
-    const debugInfo = await getLastExecution();
-    
     console.log("Returning debug info to frontend");
     return new Response(JSON.stringify(debugInfo), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

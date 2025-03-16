@@ -34,7 +34,25 @@ serve(async (req) => {
           role: 'system',
           content: `You are a product analyzer that specializes in identifying Canadian products. 
           Analyze the image and determine if this product is made in Canada by a Canadian company.
-          You need to provide detailed information in JSON format.`
+          You need to provide detailed information in JSON format with the following structure:
+          {
+            "isCanadian": boolean,
+            "product": "Product Name",
+            "company": "Company Name",
+            "confidence": number (0-100),
+            "origin": "Country or Region of Manufacturing",
+            "companyDetails": "Brief details about the company",
+            "notes": "Additional information or observations",
+            "alternatives": [
+              {
+                "name": "Alternative Canadian Product Name",
+                "description": "Brief description",
+                "location": "Location in Canada",
+                "website": "Website URL (if available)",
+                "recommended": boolean
+              }
+            ]
+          }`
         },
         {
           role: 'user',
@@ -97,24 +115,27 @@ serve(async (req) => {
         product: 'Unknown Product',
         company: 'Unknown Company',
         confidence: 50,
-        notes: data.choices[0].message.content
+        origin: 'Unknown',
+        companyDetails: '',
+        notes: data.choices[0].message.content,
+        alternatives: []
       };
     }
     
     // Generate a response with proper structure expected by the frontend
     const result = {
       result: {
-        isCanadian: analysisContent.isCanadian || false,
+        isCanadian: analysisContent.isCanadian === true,
         product: analysisContent.product || 'Unknown Product',
         company: analysisContent.company || 'Unknown Company',
-        confidence: analysisContent.confidence || 70,
+        confidence: typeof analysisContent.confidence === 'number' ? analysisContent.confidence : 70,
         details: {
           origin: analysisContent.origin || (analysisContent.isCanadian ? 'Canada' : 'Unknown'),
           company: analysisContent.companyDetails || analysisContent.company_details || '',
           notes: analysisContent.notes || ''
         }
       },
-      alternatives: analysisContent.alternatives || []
+      alternatives: Array.isArray(analysisContent.alternatives) ? analysisContent.alternatives : []
     };
 
     console.log("===== FINAL RESPONSE TO FRONTEND =====");
