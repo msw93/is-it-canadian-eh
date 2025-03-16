@@ -2,8 +2,8 @@
 import React from 'react';
 
 const AppVersion: React.FC = () => {
-  // In a real app, this would be from an environment variable or build process
-  const version = '1.0.0';
+  // Incrementing the minor version number from 1.0.0 to 1.1.0
+  const version = '1.1.0';
   const buildDate = '2025-03-17';
   
   return (

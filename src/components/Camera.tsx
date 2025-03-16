@@ -27,12 +27,9 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       console.log('Starting camera...');
       setError(null);
       
+      // Using the same, simpler approach as the working debug camera
       const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
-          facingMode: 'environment',
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        },
+        video: true,
         audio: false
       });
 
@@ -57,6 +54,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       stream.getTracks().forEach(track => track.stop());
       videoRef.current.srcObject = null;
       setIsStreaming(false);
+      console.log('Camera stopped');
     }
   };
 

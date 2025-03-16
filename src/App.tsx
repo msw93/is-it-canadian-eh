@@ -13,6 +13,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SimpleWebcam from './pages/SimpleWebcam';
 import AppVersion from './components/AppVersion';
+import Landing from './pages/Landing';
+import Index from './pages/Index';
 
 const queryClient = new QueryClient();
 
@@ -25,7 +27,9 @@ function App() {
         <Toaster />
         <Router>
           <Routes>
-            <Route path="/" element={<ProductAnalyzer />} />
+            <Route path="/" element={<Landing />} />
+            <Route path="/app" element={<Index />} />
+            <Route path="/analyze" element={<ProductAnalyzer />} />
             <Route path="/result" element={
               <Result 
                 result={null} 

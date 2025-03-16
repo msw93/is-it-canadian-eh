@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
@@ -47,7 +46,7 @@ const Landing: React.FC = () => {
                 size="lg" 
                 className="bg-canada-red hover:bg-canada-red/90 shadow-lg group"
               >
-                <Link to="/sign-up">
+                <Link to="/app">
                   Try For Free <Sparkles className="ml-2 group-hover:animate-pulse" />
                 </Link>
               </Button>
@@ -197,6 +196,7 @@ const Landing: React.FC = () => {
           <div className="mt-4 md:mt-0">
             <ul className="flex flex-wrap justify-center md:justify-end gap-6">
               <li><Link to="/pricing" className="text-sm text-gray-500 hover:text-canada-red">Pricing</Link></li>
+              <li><Link to="/app" className="text-sm text-gray-500 hover:text-canada-red">Try It</Link></li>
               <li><Link to="/sign-in" className="text-sm text-gray-500 hover:text-canada-red">Sign In</Link></li>
               <li><Link to="/sign-up" className="text-sm text-gray-500 hover:text-canada-red">Sign Up</Link></li>
             </ul>
