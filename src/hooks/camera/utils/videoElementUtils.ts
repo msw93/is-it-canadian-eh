@@ -21,7 +21,10 @@ export const isVideoElementValid = (
       defined: isValid,
       inDocument: isInDom,
       width: videoRef.current?.offsetWidth,
-      height: videoRef.current?.offsetHeight
+      height: videoRef.current?.offsetHeight,
+      displayStyle: videoRef.current?.style.display || 'not set',
+      visibility: videoRef.current?.style.visibility || 'not set',
+      hidden: videoRef.current?.hidden
     });
   }
   
@@ -34,11 +37,47 @@ export const isVideoElementValid = (
  */
 export const logVideoElementDetails = (videoElement: HTMLVideoElement): void => {
   console.log("Video element details:", {
+    // DOM properties
     offsetWidth: videoElement.offsetWidth,
     offsetHeight: videoElement.offsetHeight,
     clientWidth: videoElement.clientWidth, 
     clientHeight: videoElement.clientHeight,
+    
+    // Video-specific properties
     videoWidth: videoElement.videoWidth,
-    videoHeight: videoElement.videoHeight
+    videoHeight: videoElement.videoHeight,
+    
+    // Style properties
+    display: videoElement.style.display || 'not set',
+    visibility: videoElement.style.visibility || 'not set',
+    position: videoElement.style.position || 'not set',
+    
+    // State
+    paused: videoElement.paused,
+    ended: videoElement.ended,
+    muted: videoElement.muted,
+    readyState: videoElement.readyState,
+    
+    // Parent container details
+    parentWidth: videoElement.parentElement?.offsetWidth || 0,
+    parentHeight: videoElement.parentElement?.offsetHeight || 0
   });
+};
+
+/**
+ * Force layout recalculation for the video element
+ * This can help in some browsers when the video element isn't displaying
+ * @param videoElement The video element to update
+ */
+export const forceVideoLayout = (videoElement: HTMLVideoElement): void => {
+  // Read layout properties to force a reflow
+  const width = videoElement.offsetWidth;
+  
+  // Force display update
+  videoElement.style.display = 'none';
+  
+  // Force browser to recalculate layout
+  setTimeout(() => {
+    videoElement.style.display = 'block';
+  }, 0);
 };

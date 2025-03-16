@@ -1,4 +1,3 @@
-
 import { useState, useRef, useEffect } from 'react';
 import { UseCameraProps, UseCameraReturn } from './types';
 import { checkBrowserSupport } from './browserSupport';
@@ -20,14 +19,14 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
   // Check browser support for camera
   const browserSupport = checkBrowserSupport();
   
-  // Ensure the video element is created and available
+  // Track video element creation and availability
   useEffect(() => {
     if (debug) {
       console.log('Camera hook initializing with browser support:', browserSupport);
       console.log('User agent:', navigator.userAgent);
     }
     
-    // Check if videoRef is available
+    // Enhanced video element availability check
     const checkVideoElement = () => {
       if (videoRef.current) {
         if (debug) console.log('Video element is available ✅');
@@ -35,17 +34,16 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
       } else {
         if (debug) console.log('Video element is not available ❌');
         
-        // Try again on next animation frame to ensure DOM is fully rendered
-        requestAnimationFrame(checkVideoElement);
+        // Keep trying for a reasonable amount of time
+        setTimeout(checkVideoElement, 100);
       }
     };
     
     // Initial check
     checkVideoElement();
     
-    // Clean up function
     return () => {
-      if (debug) console.log('Camera hook cleanup, videoRef:', videoRef.current ? 'exists' : 'not available');
+      if (debug) console.log('Camera hook cleanup');
     };
   }, [debug, browserSupport]);
   
@@ -75,9 +73,10 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
     debug
   });
   
+  // Ensure camera is stopped when component unmounts
   useEffect(() => {
     return () => {
-      if (debug) console.log('Camera hook cleanup');
+      if (debug) console.log('Camera hook cleanup on unmount');
       stopCamera();
     };
   }, [stopCamera, debug]);
