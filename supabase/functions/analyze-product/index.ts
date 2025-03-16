@@ -7,6 +7,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Store the latest debug info for the gpt-debug function to access
+let latestDebugInfo = null;
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -122,25 +125,54 @@ serve(async (req) => {
       };
     }
     
+    // Ensure we have a valid structure with all expected fields
+    const validatedContent = {
+      isCanadian: typeof analysisContent.isCanadian === 'boolean' ? analysisContent.isCanadian : false,
+      product: analysisContent.product || 'Unknown Product',
+      company: analysisContent.company || 'Unknown Company',
+      confidence: typeof analysisContent.confidence === 'number' && analysisContent.confidence >= 0 && analysisContent.confidence <= 100 
+        ? analysisContent.confidence 
+        : 50,
+      origin: analysisContent.origin || 'Unknown',
+      companyDetails: analysisContent.companyDetails || analysisContent.company_details || '',
+      notes: analysisContent.notes || '',
+      alternatives: Array.isArray(analysisContent.alternatives) ? analysisContent.alternatives : []
+    };
+    
     // Generate a response with proper structure expected by the frontend
     const result = {
       result: {
-        isCanadian: analysisContent.isCanadian === true,
-        product: analysisContent.product || 'Unknown Product',
-        company: analysisContent.company || 'Unknown Company',
-        confidence: typeof analysisContent.confidence === 'number' ? analysisContent.confidence : 70,
+        isCanadian: validatedContent.isCanadian,
+        product: validatedContent.product,
+        company: validatedContent.company,
+        confidence: validatedContent.confidence,
         details: {
-          origin: analysisContent.origin || (analysisContent.isCanadian ? 'Canada' : 'Unknown'),
-          company: analysisContent.companyDetails || analysisContent.company_details || '',
-          notes: analysisContent.notes || ''
+          origin: validatedContent.origin,
+          company: validatedContent.companyDetails,
+          notes: validatedContent.notes
         }
       },
-      alternatives: Array.isArray(analysisContent.alternatives) ? analysisContent.alternatives : []
+      alternatives: validatedContent.alternatives.map(alt => ({
+        name: alt.name || 'Unknown Alternative',
+        description: alt.description || '',
+        location: alt.location || 'Canada',
+        website: alt.website || '',
+        recommended: typeof alt.recommended === 'boolean' ? alt.recommended : false
+      }))
     };
 
     console.log("===== FINAL RESPONSE TO FRONTEND =====");
     console.log(JSON.stringify(result, null, 2));
     console.log("======================================");
+
+    // Store the debug info for the gpt-debug function
+    latestDebugInfo = {
+      request: logRequestBody,
+      response: data,
+      parsedContent: validatedContent,
+      finalResult: result,
+      timestamp: new Date().toISOString()
+    };
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
