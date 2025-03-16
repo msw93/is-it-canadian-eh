@@ -1,8 +1,8 @@
-
 import React, { createContext, useState, useCallback, useEffect } from 'react';
 import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
 import { supabase } from '@/integrations/supabase/client';
+import { useNavigate } from 'react-router-dom';
 
 // User type definition
 export type User = {
@@ -21,8 +21,8 @@ export type AuthContextType = {
   signup: (email: string, password: string, name: string) => Promise<void>;
   logout: () => void;
   openLogin: (onSuccess?: () => void) => void;
-  devModeLogin: () => void; // Added dev mode login method
-  isDevMode: boolean; // Flag to indicate if dev mode is active
+  devModeLogin: () => void;
+  isDevMode: boolean;
 };
 
 // Create the context
@@ -149,10 +149,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await supabase.auth.signOut();
     setUser(null);
     setIsDevMode(false);
+    
     toast({
       title: "Logged out",
       description: "You've been logged out successfully",
     });
+    
+    // Redirect to landing page after logout
+    window.location.href = '/';
   }, []);
   
   const openLogin = useCallback((onSuccess?: () => void) => {
@@ -169,7 +173,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id: 'dev-user-123',
       email: 'dev@example.com',
       name: 'Developer',
-      tier: 'premium', // Give premium tier for testing all features
+      tier: 'premium',
       searchesRemaining: 999
     });
     setIsDevMode(true);
