@@ -3,7 +3,7 @@ import React from 'react';
 import { Camera as CameraIcon, X, Image, AlertCircle } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useCamera } from "@/hooks/useCamera";
+import useCamera from "@/hooks/useCamera";
 
 interface CameraComponentProps {
   onImageCapture: (imageDataUrl: string) => void;
