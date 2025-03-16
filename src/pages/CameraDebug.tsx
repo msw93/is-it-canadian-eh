@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Camera } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { Link } from 'react-router-dom';
 
 const CameraDebug: React.FC = () => {
   const [isActive, setIsActive] = useState(false);
@@ -259,6 +260,10 @@ const CameraDebug: React.FC = () => {
       <div className="w-full max-w-md space-y-4">
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold mb-2">Camera Debug</h1>
+          {/* Add link to simple webcam */}
+          <Link to="/simple-webcam" className="text-blue-500 hover:underline block mb-4">
+            Try Simple Webcam Instead
+          </Link>
           <p className="text-sm text-gray-500">
             Browser support: {browserSupport.getUserMedia ? '✅' : '❌'} | 
             Permission: <span className={
