@@ -23,3 +23,9 @@ export interface UseCameraReturn {
   resetCamera: () => void;
   isInitialized: boolean;
 }
+
+// Add the BrowserSupport interface that was missing
+export interface BrowserSupport {
+  mediaDevices: boolean;
+  getUserMedia: boolean;
+}
