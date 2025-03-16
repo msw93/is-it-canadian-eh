@@ -25,15 +25,8 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
   // Log component mount for debugging
   useEffect(() => {
     console.log('Camera component mounted');
-    
-    // Debug all event listeners
-    document.addEventListener('click', (e) => {
-      console.log('Document clicked:', e.target);
-    }, { capture: true });
-    
     return () => {
       console.log('Camera component unmounted');
-      document.removeEventListener('click', () => {}, { capture: true });
     };
   }, []);
 
@@ -42,7 +35,6 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       console.log('Starting camera...');
       setError(null);
       
-      // Using the same, simpler approach as the working debug camera
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: true,
         audio: false
@@ -138,16 +130,6 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     setError(null);
   };
 
-  // Log mouse events for debugging
-  const logMouseEvent = (event: React.MouseEvent, action: string, elementName: string) => {
-    console.log(`Mouse ${action} on ${elementName}`, {
-      target: event.currentTarget.tagName,
-      x: event.clientX,
-      y: event.clientY,
-      timestamp: new Date().toISOString()
-    });
-  };
-
   return (
     <div className="flex flex-col items-center w-full max-w-md mx-auto">
       <Card className="relative overflow-hidden w-full aspect-[3/4] mb-4">
@@ -159,11 +141,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
             <AlertCircle className="w-12 h-12 text-canada-red mb-4" />
             <p className="text-gray-700 mb-4">{error}</p>
             <Button 
-              onClick={(e) => {
-                logMouseEvent(e, 'click', 'Try Again button');
-                startCamera();
-              }}
-              onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Try Again button')}
+              onClick={() => startCamera()}
               className="bg-canada-red hover:bg-canada-red/90 text-white mb-2 cursor-pointer z-20"
               type="button"
             >
@@ -180,11 +158,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
               className="object-cover w-full h-full" 
             />
             <Button 
-              onClick={(e) => {
-                logMouseEvent(e, 'click', 'Reset button');
-                resetCamera();
-              }}
-              onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Reset button')}
+              onClick={() => resetCamera()}
               className="absolute top-4 right-4 bg-black/30 backdrop-blur-sm hover:bg-black/50 rounded-full p-2 cursor-pointer z-20"
               type="button"
             >
@@ -207,12 +181,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
                 <div className="w-full">
                   <Button 
-                    onClick={(e) => {
-                      console.log('Start Camera button clicked - direct log');
-                      logMouseEvent(e, 'click', 'Start Camera button');
-                      startCamera();
-                    }}
-                    onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Start Camera button')}
+                    onClick={() => startCamera()}
                     className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3 w-full cursor-pointer z-20"
                     size="lg"
                     type="button"
@@ -222,8 +191,6 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                   
                   <label 
                     className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2 w-full z-20"
-                    onMouseEnter={(e) => logMouseEvent(e as unknown as React.MouseEvent, 'hover', 'Upload image label')}
-                    onClick={(e) => logMouseEvent(e as unknown as React.MouseEvent, 'click', 'Upload image label')}
                   >
                     <input
                       type="file"
@@ -248,12 +215,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       {isStreaming && !capturedImage && (
         <div className="flex space-x-4">
           <Button
-            onClick={(e) => {
-              console.log('Capture button clicked - direct log');
-              logMouseEvent(e, 'click', 'Capture button');
-              captureImage();
-            }}
-            onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Capture button')}
+            onClick={() => captureImage()}
             className="bg-canada-red hover:bg-canada-red/90 text-white px-8 py-6 rounded-full cursor-pointer z-20"
             type="button"
           >
