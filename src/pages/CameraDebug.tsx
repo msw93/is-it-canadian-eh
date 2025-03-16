@@ -1,0 +1,187 @@
+
+import React, { useRef, useState, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { Camera } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+
+const CameraDebug: React.FC = () => {
+  const [isActive, setIsActive] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const { toast } = useToast();
+  
+  // Check browser support
+  const browserSupport = {
+    mediaDevices: !!navigator.mediaDevices,
+    getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+  };
+  
+  // Log browser environment info when component mounts
+  useEffect(() => {
+    console.log('---CAMERA DEBUG PAGE LOADED---');
+    console.log('Time:', new Date().toISOString());
+    console.log('Browser:', navigator.userAgent);
+    console.log('Media Devices API:', browserSupport.mediaDevices ? '✅ Available' : '❌ Not Available');
+    console.log('getUserMedia API:', browserSupport.getUserMedia ? '✅ Available' : '❌ Not Available');
+    console.log('Screen Dimensions:', `${window.innerWidth}x${window.innerHeight}`);
+    console.log('Device Pixel Ratio:', window.devicePixelRatio);
+  }, []);
+  
+  const startCamera = async () => {
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] Start Camera button clicked`);
+    
+    try {
+      if (!browserSupport.mediaDevices || !browserSupport.getUserMedia) {
+        throw new Error("Your browser doesn't support camera access");
+      }
+      
+      setError(null);
+      console.log(`[${timestamp}] Requesting camera permission...`);
+      
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        } 
+      });
+      
+      console.log(`[${timestamp}] Camera permission GRANTED!`);
+      console.log(`[${timestamp}] Stream ID:`, stream.id);
+      console.log(`[${timestamp}] Video tracks:`, stream.getVideoTracks().length);
+      
+      const videoTrack = stream.getVideoTracks()[0];
+      console.log(`[${timestamp}] Video track settings:`, videoTrack.getSettings());
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        setIsActive(true);
+        console.log(`[${timestamp}] Video element connected to stream`);
+        
+        toast({
+          title: "Camera activated",
+          description: `Stream ID: ${stream.id.substring(0, 8)}...`,
+        });
+      } else {
+        console.error(`[${timestamp}] Video reference not available`);
+        throw new Error('Video reference not available');
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Camera access failed";
+      console.error(`[${timestamp}] CAMERA ERROR:`, err);
+      
+      if (err instanceof DOMException) {
+        console.error(`[${timestamp}] DOMException:`, {
+          code: err.code,
+          name: err.name,
+          message: err.message
+        });
+      }
+      
+      setError(errorMessage);
+      toast({
+        title: "Camera Error",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    }
+  };
+  
+  const stopCamera = () => {
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] Stop Camera button clicked`);
+    
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => {
+        console.log(`[${timestamp}] Stopping track:`, track.kind);
+        track.stop();
+      });
+      videoRef.current.srcObject = null;
+      setIsActive(false);
+      console.log(`[${timestamp}] Camera stopped`);
+      
+      toast({
+        title: "Camera stopped",
+        description: "Camera stream has been terminated",
+      });
+    } else {
+      console.log(`[${timestamp}] No active camera to stop`);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4">
+      <div className="w-full max-w-md space-y-4">
+        <div className="text-center mb-6">
+          <h1 className="text-2xl font-bold mb-2">Camera Debug</h1>
+          <p className="text-sm text-gray-500">
+            Browser support: {browserSupport.getUserMedia ? '✅' : '❌'}
+          </p>
+        </div>
+        
+        <div className="border rounded-lg overflow-hidden bg-white shadow-sm aspect-[3/4] mb-4 relative">
+          {isActive ? (
+            <video 
+              ref={videoRef} 
+              autoPlay 
+              playsInline
+              muted
+              className="w-full h-full object-cover"
+              onCanPlay={() => console.log(`[${new Date().toISOString()}] Video can now play`)}
+              onError={(e) => {
+                console.error(`[${new Date().toISOString()}] Video element error:`);
+                const errorCode = e.currentTarget?.error?.code || 'unknown';
+                const errorMessage = e.currentTarget?.error?.message || 'Unknown video error';
+                console.error(`Video error code: ${errorCode}, message: ${errorMessage}`);
+              }}
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full p-4 text-center">
+              <Camera className="w-16 h-16 text-gray-400 mb-4" />
+              <p className="text-gray-600">Camera preview will appear here</p>
+              {error && (
+                <div className="mt-4 p-3 bg-red-50 text-red-800 rounded text-sm">
+                  {error}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        
+        <div className="flex justify-center space-x-4">
+          {!isActive ? (
+            <Button 
+              onClick={startCamera}
+              size="lg"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-8"
+            >
+              <Camera className="mr-2 h-5 w-5" />
+              Start Camera
+            </Button>
+          ) : (
+            <Button 
+              onClick={stopCamera}
+              size="lg"
+              variant="destructive"
+              className="px-8"
+            >
+              Stop Camera
+            </Button>
+          )}
+        </div>
+        
+        <div className="mt-8 border rounded p-4 bg-white text-xs font-mono overflow-auto max-h-40">
+          <p className="font-semibold mb-2">Browser Information:</p>
+          <p>User Agent: {navigator.userAgent}</p>
+          <p>Screen: {window.innerWidth}x{window.innerHeight} (DPR: {window.devicePixelRatio})</p>
+          <p>mediaDevices API: {browserSupport.mediaDevices ? 'Available' : 'Not Available'}</p>
+          <p>getUserMedia API: {browserSupport.getUserMedia ? 'Available' : 'Not Available'}</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CameraDebug;

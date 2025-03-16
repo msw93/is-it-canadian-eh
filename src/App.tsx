@@ -10,6 +10,7 @@ import NotFound from "./pages/NotFound";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import Pricing from "./pages/Pricing";
+import CameraDebug from "./pages/CameraDebug";
 import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -113,6 +114,7 @@ const App = () => (
                 </PrivateRoute>
               } 
             />
+            <Route path="/camera-debug" element={<CameraDebug />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
