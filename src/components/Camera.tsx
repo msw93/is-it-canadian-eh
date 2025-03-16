@@ -62,6 +62,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     if (!videoRef.current || !canvasRef.current) return;
     
     try {
+      console.log('Capturing image...');
       const video = videoRef.current;
       const canvas = canvasRef.current;
       
@@ -77,6 +78,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       
       // Convert to data URL
       const imageDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      console.log('Image captured successfully');
       
       // Update state and pass image to parent
       setCapturedImage(imageDataUrl);
@@ -94,6 +96,8 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     const file = event.target.files?.[0];
     if (!file) return;
     
+    console.log('File selected:', file.name);
+    
     if (!file.type.startsWith('image/')) {
       setError('Please select an image file');
       return;
@@ -104,6 +108,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       const imageDataUrl = e.target?.result as string;
       setCapturedImage(imageDataUrl);
       onImageCapture(imageDataUrl);
+      console.log('File uploaded successfully');
     };
     reader.onerror = () => {
       setError('Could not read the selected file');
@@ -113,8 +118,19 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
   };
 
   const resetCamera = () => {
+    console.log('Resetting camera');
     setCapturedImage(null);
     setError(null);
+  };
+
+  // Log mouse events for debugging
+  const logMouseEvent = (event: React.MouseEvent, action: string, elementName: string) => {
+    console.log(`Mouse ${action} on ${elementName}`, {
+      target: event.currentTarget.tagName,
+      x: event.clientX,
+      y: event.clientY,
+      timestamp: new Date().toISOString()
+    });
   };
 
   return (
@@ -127,8 +143,13 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
             <AlertCircle className="w-12 h-12 text-canada-red mb-4" />
             <p className="text-gray-700 mb-4">{error}</p>
             <Button 
-              onClick={startCamera} 
-              className="bg-canada-red hover:bg-canada-red/90 text-white mb-2"
+              onClick={(e) => {
+                logMouseEvent(e, 'click', 'Try Again button');
+                startCamera();
+              }}
+              onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Try Again button')}
+              className="bg-canada-red hover:bg-canada-red/90 text-white mb-2 cursor-pointer"
+              type="button"
             >
               Try Again
             </Button>
@@ -143,8 +164,13 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
               className="object-cover w-full h-full" 
             />
             <Button 
-              onClick={resetCamera}
-              className="absolute top-4 right-4 bg-black/30 backdrop-blur-sm hover:bg-black/50 rounded-full p-2"
+              onClick={(e) => {
+                logMouseEvent(e, 'click', 'Reset button');
+                resetCamera();
+              }}
+              onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Reset button')}
+              className="absolute top-4 right-4 bg-black/30 backdrop-blur-sm hover:bg-black/50 rounded-full p-2 cursor-pointer"
+              type="button"
             >
               <X className="h-5 w-5 text-white" />
             </Button>
@@ -165,14 +191,23 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
                 <div className="w-full">
                   <Button 
-                    onClick={startCamera} 
-                    className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3 w-full"
+                    onClick={(e) => {
+                      logMouseEvent(e, 'click', 'Start Camera button');
+                      startCamera();
+                    }}
+                    onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Start Camera button')}
+                    className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3 w-full cursor-pointer"
                     size="lg"
+                    type="button"
                   >
                     Start Camera
                   </Button>
                   
-                  <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2 w-full">
+                  <label 
+                    className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2 w-full"
+                    onMouseEnter={(e) => logMouseEvent(e as unknown as React.MouseEvent, 'hover', 'Upload image label')}
+                    onClick={(e) => logMouseEvent(e as unknown as React.MouseEvent, 'click', 'Upload image label')}
+                  >
                     <input
                       type="file"
                       accept="image/*"
@@ -196,8 +231,13 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       {isStreaming && !capturedImage && (
         <div className="flex space-x-4">
           <Button
-            onClick={captureImage}
-            className="bg-canada-red hover:bg-canada-red/90 text-white px-8 py-6 rounded-full"
+            onClick={(e) => {
+              logMouseEvent(e, 'click', 'Capture button');
+              captureImage();
+            }}
+            onMouseEnter={(e) => logMouseEvent(e, 'hover', 'Capture button')}
+            className="bg-canada-red hover:bg-canada-red/90 text-white px-8 py-6 rounded-full cursor-pointer"
+            type="button"
           >
             <CameraIcon className="h-6 w-6" />
           </Button>
