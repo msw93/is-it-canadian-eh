@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
@@ -20,16 +21,46 @@ serve(async (req) => {
     }
 
     console.log("Analyzing product from image data...");
+    console.log("Request timestamp:", new Date().toISOString());
     
     // Extract image content from data URL
     const base64Data = imageDataUrl.split(',')[1];
     
-    // Log what we're sending to OpenAI - prompt part only to keep logs clean
-    console.log("Sending to OpenAI:");
-    console.log("System prompt: 'You are a product analyzer that specializes in identifying Canadian products. Analyze the image and determine if this product is made in Canada by a Canadian company. You need to provide detailed information in JSON format.'");
-    console.log("User prompt: 'Analyze this product and tell me if it is Canadian-made.'");
-    console.log("Image: [base64-encoded image data]");
-    console.log("Response format: JSON");
+    // Prepare the request body for OpenAI
+    const openAiRequestBody = {
+      model: 'gpt-4o',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a product analyzer that specializes in identifying Canadian products. 
+          Analyze the image and determine if this product is made in Canada by a Canadian company.
+          You need to provide detailed information in JSON format.`
+        },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'Analyze this product and tell me if it is Canadian-made.' },
+            {
+              type: 'image_url',
+              image_url: {
+                url: `data:image/jpeg;base64,${base64Data}`
+              }
+            }
+          ]
+        }
+      ],
+      response_format: { type: 'json_object' }
+    };
+    
+    console.log("===== FULL REQUEST TO OPENAI =====");
+    // Log the full request structure but truncate the base64 data for readability
+    const logRequestBody = JSON.parse(JSON.stringify(openAiRequestBody));
+    if (logRequestBody.messages[1].content[1].image_url.url.length > 100) {
+      logRequestBody.messages[1].content[1].image_url.url = 
+        logRequestBody.messages[1].content[1].image_url.url.substring(0, 50) + '...[TRUNCATED]...';
+    }
+    console.log(JSON.stringify(logRequestBody, null, 2));
+    console.log("==================================");
     
     // Call OpenAI API to analyze the image
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -38,30 +69,7 @@ serve(async (req) => {
         'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        model: 'gpt-4o',
-        messages: [
-          {
-            role: 'system',
-            content: `You are a product analyzer that specializes in identifying Canadian products. 
-            Analyze the image and determine if this product is made in Canada by a Canadian company.
-            You need to provide detailed information in JSON format.`
-          },
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: 'Analyze this product and tell me if it is Canadian-made.' },
-              {
-                type: 'image_url',
-                image_url: {
-                  url: `data:image/jpeg;base64,${base64Data}`
-                }
-              }
-            ]
-          }
-        ],
-        response_format: { type: 'json_object' }
-      })
+      body: JSON.stringify(openAiRequestBody)
     });
 
     if (!response.ok) {
@@ -71,8 +79,9 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    console.log("Full Response from OpenAI:");
+    console.log("===== FULL RESPONSE FROM OPENAI =====");
     console.log(JSON.stringify(data, null, 2));
+    console.log("=====================================");
     
     let analysisContent;
     try {
@@ -108,7 +117,9 @@ serve(async (req) => {
       alternatives: analysisContent.alternatives || []
     };
 
-    console.log("Final response sent to frontend:", JSON.stringify(result, null, 2));
+    console.log("===== FINAL RESPONSE TO FRONTEND =====");
+    console.log(JSON.stringify(result, null, 2));
+    console.log("======================================");
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
