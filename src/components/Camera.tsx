@@ -28,13 +28,27 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     debug: true // Enable debug mode for verbose logging
   });
 
-  // Mark as initialized once component is mounted and refs are created
+  // Mark as initialized after videoRef is set and component is mounted
   useEffect(() => {
-    setIsInitialized(true);
+    const checkVideoRef = () => {
+      const isVideoRefAvailable = !!videoRef.current;
+      console.log('Camera component initialized, video ref:', 
+        isVideoRefAvailable ? 'Available ✅' : 'Not available ❌');
+      
+      // Only set as initialized when videoRef is available
+      if (isVideoRefAvailable && !isInitialized) {
+        setIsInitialized(true);
+      }
+    };
     
-    console.log('Camera component initialized, video ref:', 
-      videoRef.current ? 'Available ✅' : 'Not available ❌');
-  }, []);
+    // Check immediately
+    checkVideoRef();
+    
+    // Also check on next animation frame to ensure DOM is fully rendered
+    requestAnimationFrame(() => {
+      checkVideoRef();
+    });
+  }, [videoRef, isInitialized]);
   
   useEffect(() => {
     console.log('Camera component state:', {
@@ -121,6 +135,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 muted
                 className="w-full h-full object-cover"
                 onCanPlay={() => console.log('Video can now play - timestamp:', new Date().toISOString())}
+                onLoadedMetadata={() => console.log('Video metadata loaded - timestamp:', new Date().toISOString())}
                 onError={(e) => {
                   console.error('Video element error - timestamp:', new Date().toISOString());
                   const errorCode = e.currentTarget?.error?.code || 'unknown';
@@ -132,34 +147,40 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
               <div className="flex flex-col items-center justify-center w-full h-full p-6 text-center">
                 <CameraIcon className="w-16 h-16 text-canada-red mb-4 animate-pulse" />
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
-                <Button 
-                  onClick={handleStartCamera} 
-                  className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3 w-full"
-                  size="lg"
-                  disabled={!isInitialized || !videoRef.current}
-                >
-                  Start Camera
-                </Button>
-                {!isInitialized && (
-                  <p className="text-xs text-amber-600">Initializing camera components...</p>
-                )}
-                <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2 w-full">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileInputChange}
-                    className="hidden"
-                    id="camera-file-upload"
-                  />
-                  <Image className="w-4 h-4" />
-                  <span className="underline">Upload image instead</span>
-                </label>
+                <div className="w-full">
+                  <Button 
+                    onClick={handleStartCamera} 
+                    className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3 w-full"
+                    size="lg"
+                    disabled={!isInitialized || !videoRef.current}
+                  >
+                    Start Camera
+                  </Button>
+                  
+                  <div className="text-xs text-amber-600 mb-3">
+                    {!isInitialized && "Initializing camera components..."}
+                    {isInitialized && !videoRef.current && "Video element not available. Please refresh the page."}
+                  </div>
+                  
+                  <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2 w-full">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileInputChange}
+                      className="hidden"
+                      id="camera-file-upload"
+                    />
+                    <Image className="w-4 h-4" />
+                    <span className="underline">Upload image instead</span>
+                  </label>
+                </div>
               </div>
             )}
           </>
         )}
       </Card>
       
+      {/* This canvas element is used for capturing the image */}
       <canvas ref={canvasRef} className="hidden" />
       
       {isActive && !capturedImage && (
