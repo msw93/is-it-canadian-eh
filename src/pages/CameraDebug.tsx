@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/use-toast";
 const CameraDebug: React.FC = () => {
   const [isActive, setIsActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [permissionState, setPermissionState] = useState<string>("unknown");
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
   
@@ -15,6 +16,27 @@ const CameraDebug: React.FC = () => {
     mediaDevices: !!navigator.mediaDevices,
     getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
   };
+  
+  // Check camera permission status
+  useEffect(() => {
+    const checkPermissions = async () => {
+      try {
+        const result = await navigator.permissions.query({ name: 'camera' as PermissionName });
+        setPermissionState(result.state);
+        
+        // Listen for permission changes
+        result.addEventListener('change', () => {
+          console.log('Camera permission changed to:', result.state);
+          setPermissionState(result.state);
+        });
+      } catch (err) {
+        console.log('Cannot query camera permissions:', err);
+        setPermissionState("unsupported-query");
+      }
+    };
+    
+    checkPermissions();
+  }, []);
   
   // Log browser environment info when component mounts
   useEffect(() => {
@@ -25,6 +47,26 @@ const CameraDebug: React.FC = () => {
     console.log('getUserMedia API:', browserSupport.getUserMedia ? '✅ Available' : '❌ Not Available');
     console.log('Screen Dimensions:', `${window.innerWidth}x${window.innerHeight}`);
     console.log('Device Pixel Ratio:', window.devicePixelRatio);
+    
+    // Enumerate all media devices
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      navigator.mediaDevices.enumerateDevices()
+        .then(devices => {
+          const videoDevices = devices.filter(device => device.kind === 'videoinput');
+          console.log('Available video input devices:', videoDevices.length);
+          videoDevices.forEach((device, i) => {
+            console.log(`Video device ${i}:`, {
+              deviceId: device.deviceId ? (device.deviceId.substring(0, 8) + '...') : 'none',
+              groupId: device.groupId ? (device.groupId.substring(0, 8) + '...') : 'none',
+              kind: device.kind,
+              label: device.label || 'No label (no permission)'
+            });
+          });
+        })
+        .catch(err => {
+          console.error('Error enumerating devices:', err);
+        });
+    }
   }, []);
   
   const startCamera = async () => {
@@ -39,25 +81,63 @@ const CameraDebug: React.FC = () => {
       setError(null);
       console.log(`[${timestamp}] Requesting camera permission...`);
       
-      const stream = await navigator.mediaDevices.getUserMedia({ 
+      // Log the constraints we're using
+      const constraints = { 
         video: { 
           facingMode: 'environment',
           width: { ideal: 1280 },
           height: { ideal: 720 }
         } 
-      });
+      };
+      
+      console.log(`[${timestamp}] Using constraints:`, JSON.stringify(constraints, null, 2));
+      
+      // Check current permission state
+      try {
+        const permissionStatus = await navigator.permissions.query({ name: 'camera' as PermissionName });
+        console.log(`[${timestamp}] Current permission state:`, permissionStatus.state);
+      } catch (permErr) {
+        console.log(`[${timestamp}] Can't query permission status:`, permErr);
+      }
+      
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
       
       console.log(`[${timestamp}] Camera permission GRANTED!`);
       console.log(`[${timestamp}] Stream ID:`, stream.id);
       console.log(`[${timestamp}] Video tracks:`, stream.getVideoTracks().length);
       
       const videoTrack = stream.getVideoTracks()[0];
-      console.log(`[${timestamp}] Video track settings:`, videoTrack.getSettings());
+      console.log(`[${timestamp}] Video track details:`, {
+        id: videoTrack.id,
+        kind: videoTrack.kind,
+        label: videoTrack.label,
+        enabled: videoTrack.enabled
+      });
+      
+      const settings = videoTrack.getSettings();
+      console.log(`[${timestamp}] Video track settings:`, settings);
+      
+      const capabilities = videoTrack.getCapabilities();
+      console.log(`[${timestamp}] Video track capabilities:`, capabilities);
+      
+      const constraints_applied = videoTrack.getConstraints();
+      console.log(`[${timestamp}] Applied constraints:`, constraints_applied);
       
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         setIsActive(true);
         console.log(`[${timestamp}] Video element connected to stream`);
+        
+        // Log video element dimensions on metadata load
+        videoRef.current.onloadedmetadata = () => {
+          if (!videoRef.current) return;
+          console.log(`[${timestamp}] Video metadata loaded. Dimensions:`, {
+            videoWidth: videoRef.current.videoWidth,
+            videoHeight: videoRef.current.videoHeight,
+            offsetWidth: videoRef.current.offsetWidth,
+            offsetHeight: videoRef.current.offsetHeight
+          });
+        };
         
         toast({
           title: "Camera activated",
@@ -117,7 +197,14 @@ const CameraDebug: React.FC = () => {
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold mb-2">Camera Debug</h1>
           <p className="text-sm text-gray-500">
-            Browser support: {browserSupport.getUserMedia ? '✅' : '❌'}
+            Browser support: {browserSupport.getUserMedia ? '✅' : '❌'} | 
+            Permission: <span className={
+              permissionState === "granted" ? "text-green-600" :
+              permissionState === "denied" ? "text-red-600" : 
+              "text-yellow-600"
+            }>
+              {permissionState}
+            </span>
           </p>
         </div>
         
@@ -130,6 +217,7 @@ const CameraDebug: React.FC = () => {
               muted
               className="w-full h-full object-cover"
               onCanPlay={() => console.log(`[${new Date().toISOString()}] Video can now play`)}
+              onPlay={() => console.log(`[${new Date().toISOString()}] Video playback started`)}
               onError={(e) => {
                 console.error(`[${new Date().toISOString()}] Video element error:`);
                 const errorCode = e.currentTarget?.error?.code || 'unknown';
@@ -172,12 +260,23 @@ const CameraDebug: React.FC = () => {
           )}
         </div>
         
-        <div className="mt-8 border rounded p-4 bg-white text-xs font-mono overflow-auto max-h-40">
+        <div className="mt-8 border rounded p-4 bg-white text-xs font-mono overflow-auto max-h-60">
           <p className="font-semibold mb-2">Browser Information:</p>
           <p>User Agent: {navigator.userAgent}</p>
           <p>Screen: {window.innerWidth}x{window.innerHeight} (DPR: {window.devicePixelRatio})</p>
           <p>mediaDevices API: {browserSupport.mediaDevices ? 'Available' : 'Not Available'}</p>
           <p>getUserMedia API: {browserSupport.getUserMedia ? 'Available' : 'Not Available'}</p>
+          <p>Camera permission: {permissionState}</p>
+          <p className="font-semibold mt-3 mb-1">Camera Constraints Used:</p>
+          <pre className="text-xs overflow-auto">
+            {JSON.stringify({
+              video: {
+                facingMode: 'environment',
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+              }
+            }, null, 2)}
+          </pre>
         </div>
       </div>
     </div>
