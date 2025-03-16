@@ -12,6 +12,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SimpleWebcam from './pages/SimpleWebcam';
+import AppVersion from './components/AppVersion';
 
 const queryClient = new QueryClient();
 
@@ -40,6 +41,7 @@ function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Router>
+        <AppVersion />
       </AuthProvider>
     </QueryClientProvider>
   );
