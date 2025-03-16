@@ -2,7 +2,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Camera, Sparkles, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Camera, Sparkles, MapPin, ShieldCheck, TrendingUp, DollarSign, Users } from 'lucide-react';
+import { Card, CardContent } from "@/components/ui/card";
 
 const Landing: React.FC = () => {
   return (
@@ -82,6 +83,73 @@ const Landing: React.FC = () => {
             </div>
             <div className="absolute -bottom-6 -right-6 bg-soft-yellow h-64 w-64 rounded-full blur-3xl opacity-50 -z-10"></div>
             <div className="absolute -top-6 -left-6 bg-soft-blue h-64 w-64 rounded-full blur-3xl opacity-50 -z-10"></div>
+          </div>
+        </div>
+        
+        {/* Economic Impact Section */}
+        <div className="bg-gradient-to-r from-canada-red/5 to-canada-light py-16 relative z-10 border-y border-gray-100">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-10">
+              <span className="chip text-xs font-medium px-3 py-1 rounded-full bg-canada-red/10 text-canada-red mb-3 inline-block">
+                Economic Impact
+              </span>
+              <h2 className="text-2xl md:text-3xl font-bold mb-4">Supporting Local Matters Now More Than Ever</h2>
+              <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+                With rising economic uncertainty and increasing tariffs, buying Canadian products 
+                is crucial for supporting our economy and local communities.
+              </p>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-8">
+              <Card className="border-2 border-gray-100 hover:border-canada-red/20 transition-all shadow-sm hover:shadow-md">
+                <CardContent className="pt-6">
+                  <div className="mb-4 bg-canada-red/10 w-12 h-12 rounded-full flex items-center justify-center">
+                    <TrendingUp className="h-6 w-6 text-canada-red" />
+                  </div>
+                  <h3 className="font-semibold text-xl mb-2">Economic Resilience</h3>
+                  <p className="text-gray-600">
+                    When you buy Canadian, you help strengthen our economy against global market fluctuations and trade uncertainties.
+                  </p>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-2 border-gray-100 hover:border-canada-red/20 transition-all shadow-sm hover:shadow-md">
+                <CardContent className="pt-6">
+                  <div className="mb-4 bg-canada-red/10 w-12 h-12 rounded-full flex items-center justify-center">
+                    <Users className="h-6 w-6 text-canada-red" />
+                  </div>
+                  <h3 className="font-semibold text-xl mb-2">Community Support</h3>
+                  <p className="text-gray-600">
+                    Supporting Canadian businesses means investing in local communities, creating jobs, and fostering innovation close to home.
+                  </p>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-2 border-gray-100 hover:border-canada-red/20 transition-all shadow-sm hover:shadow-md">
+                <CardContent className="pt-6">
+                  <div className="mb-4 bg-canada-red/10 w-12 h-12 rounded-full flex items-center justify-center">
+                    <DollarSign className="h-6 w-6 text-canada-red" />
+                  </div>
+                  <h3 className="font-semibold text-xl mb-2">Tariff Insulation</h3>
+                  <p className="text-gray-600">
+                    Avoid unexpected price increases from international tariffs by choosing products made right here in Canada.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <div className="text-center mt-10">
+              <Button 
+                asChild 
+                variant="outline" 
+                size="lg"
+                className="border-canada-red text-canada-red hover:bg-canada-red/10"
+              >
+                <Link to="/sign-up">
+                  Find Canadian Products Today <ArrowRight className="ml-2" />
+                </Link>
+              </Button>
+            </div>
           </div>
         </div>
         
