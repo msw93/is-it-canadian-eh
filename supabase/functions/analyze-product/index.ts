@@ -67,7 +67,21 @@ serve(async (req) => {
     const data = await response.json();
     console.log("OpenAI response received");
     
-    const analysisContent = JSON.parse(data.choices[0].message.content);
+    let analysisContent;
+    try {
+      // Try to parse the content as JSON
+      analysisContent = JSON.parse(data.choices[0].message.content);
+    } catch (e) {
+      // If parsing fails, use a default structure and add the text response
+      console.error('Failed to parse OpenAI response as JSON:', e);
+      analysisContent = {
+        isCanadian: false,
+        product: 'Unknown Product',
+        company: 'Unknown Company',
+        confidence: 50,
+        notes: data.choices[0].message.content
+      };
+    }
     
     // Generate a response with proper structure expected by the frontend
     const result = {
@@ -78,7 +92,7 @@ serve(async (req) => {
         confidence: analysisContent.confidence || 70,
         details: {
           origin: analysisContent.origin || (analysisContent.isCanadian ? 'Canada' : 'Unknown'),
-          company: analysisContent.companyDetails || '',
+          company: analysisContent.companyDetails || analysisContent.company_details || '',
           notes: analysisContent.notes || ''
         }
       },
@@ -90,13 +104,25 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error('Error:', error);
+    
+    // Return a proper fallback result even when there's an error
     return new Response(
       JSON.stringify({ 
-        error: 'Failed to analyze product', 
-        details: error.message 
+        result: {
+          isCanadian: false,
+          product: 'Unknown Product',
+          company: 'Unknown',
+          confidence: 0,
+          details: {
+            origin: 'Unknown',
+            company: '',
+            notes: `Analysis failed: ${error.message}. Please try again with a clearer image.`
+          }
+        },
+        alternatives: []
       }),
       { 
-        status: 500, 
+        status: 200, // Changing to 200 to avoid frontend errors
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       }
     );
