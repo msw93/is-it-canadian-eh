@@ -1,9 +1,8 @@
-
 import React, { useEffect } from 'react';
 import { Camera as CameraIcon, X, Image, AlertCircle } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import useCamera from "@/hooks/useCamera";
+import useCamera from "@/hooks/camera/useCamera";
 
 interface CameraComponentProps {
   onImageCapture: (imageDataUrl: string) => void;
@@ -26,7 +25,6 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     debug: true // Enable debug mode for verbose logging
   });
 
-  // Add effect to log component state changes
   useEffect(() => {
     console.log('Camera component state:', {
       isActive,
@@ -36,25 +34,21 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     });
   }, [isActive, capturedImage, error, browserSupport]);
 
-  // Debug handler for start camera click
   const handleStartCamera = () => {
     console.log('Start camera button clicked - timestamp:', new Date().toISOString());
     startCamera();
   };
 
-  // Debug handler for capture image button
   const handleCaptureImage = () => {
     console.log('Capture image button clicked - timestamp:', new Date().toISOString());
     captureImage();
   };
 
-  // Debug handler for reset camera button
   const handleResetCamera = () => {
     console.log('Reset camera button clicked - timestamp:', new Date().toISOString());
     resetCamera();
   };
 
-  // Debug handler for file upload
   const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     console.log('File input change detected - timestamp:', new Date().toISOString());
     handleFileUpload(event);
