@@ -201,7 +201,7 @@ export function useCamera({ onImageCapture, debug = false }: UseCameraOptions = 
         
         toast({
           title: "Image captured!",
-          description: "Analyzing your product...",
+          description: "Analyzing your product..."
         });
       } else {
         console.error('Could not get canvas context');
@@ -230,7 +230,7 @@ export function useCamera({ onImageCapture, debug = false }: UseCameraOptions = 
         
         toast({
           title: "Image uploaded!",
-          description: "Analyzing your product...",
+          description: "Analyzing your product..."
         });
       };
       reader.onerror = (e) => {
