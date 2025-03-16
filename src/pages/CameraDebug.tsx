@@ -8,6 +8,7 @@ const CameraDebug: React.FC = () => {
   const [isActive, setIsActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [permissionState, setPermissionState] = useState<string>("unknown");
+  const [isInitialized, setIsInitialized] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
   
@@ -67,7 +68,18 @@ const CameraDebug: React.FC = () => {
           console.error('Error enumerating devices:', err);
         });
     }
+
+    // Set initialized state to true when component is mounted
+    // This ensures the video ref is properly initialized
+    setIsInitialized(true);
   }, []);
+  
+  // Verify video ref is available before using it
+  useEffect(() => {
+    if (isInitialized) {
+      console.log('Video element reference check:', videoRef.current ? 'Available ✅' : 'Not available ❌');
+    }
+  }, [isInitialized]);
   
   const startCamera = async () => {
     const timestamp = new Date().toISOString();
@@ -78,11 +90,25 @@ const CameraDebug: React.FC = () => {
         throw new Error("Your browser doesn't support camera access");
       }
       
-      // Verify video element is available
+      // Enhanced verification of video element
       if (!videoRef.current) {
         console.error(`[${timestamp}] Video element reference is not available`);
-        throw new Error("Video element reference is not available");
+        // Instead of throwing error, try to handle it
+        setError("Video element reference is not available. Please refresh the page and try again.");
+        toast({
+          title: "Camera Error",
+          description: "Video element not available. Please refresh the page.",
+          variant: "destructive"
+        });
+        return; // Exit early
       }
+      
+      console.log(`[${timestamp}] Video element verified:`, {
+        element: videoRef.current ? 'Found' : 'Not Found',
+        readyState: videoRef.current?.readyState,
+        clientWidth: videoRef.current?.clientWidth,
+        clientHeight: videoRef.current?.clientHeight
+      });
       
       setError(null);
       console.log(`[${timestamp}] Requesting camera permission...`);
@@ -129,7 +155,7 @@ const CameraDebug: React.FC = () => {
       const constraints_applied = videoTrack.getConstraints();
       console.log(`[${timestamp}] Applied constraints:`, constraints_applied);
       
-      // Double-check if videoRef is still available
+      // Double-check if videoRef is still available after getting stream
       if (!videoRef.current) {
         console.error(`[${timestamp}] Video element reference no longer available after getting stream`);
         
@@ -139,7 +165,8 @@ const CameraDebug: React.FC = () => {
           track.stop();
         });
         
-        throw new Error("Video element reference no longer available");
+        setError("Video element no longer available. Please refresh the page.");
+        return;
       }
       
       // Now attach stream to video element
@@ -154,6 +181,12 @@ const CameraDebug: React.FC = () => {
           console.log(`[${timestamp}] Video dimensions after metadata loaded:`, 
             videoRef.current.videoWidth, 'x', videoRef.current.videoHeight);
         }
+      };
+      
+      // Add error handler for video element
+      videoRef.current.onerror = (e) => {
+        console.error(`[${timestamp}] Video element error:`, e);
+        setError("Video element encountered an error");
       };
       
       console.log(`[${timestamp}] Video element connected to stream`);
@@ -221,6 +254,9 @@ const CameraDebug: React.FC = () => {
               {permissionState}
             </span>
           </p>
+          <p className="text-xs text-gray-500 mt-1">
+            Video Element: {isInitialized ? (videoRef.current ? "✅ Ready" : "❌ Not available") : "⏳ Initializing..."}
+          </p>
         </div>
         
         <div className="border rounded-lg overflow-hidden bg-white shadow-sm aspect-[3/4] mb-4 relative">
@@ -259,6 +295,7 @@ const CameraDebug: React.FC = () => {
               onClick={startCamera}
               size="lg"
               className="bg-blue-600 hover:bg-blue-700 text-white px-8"
+              disabled={!isInitialized || !videoRef.current}
             >
               <Camera className="mr-2 h-5 w-5" />
               Start Camera
@@ -282,6 +319,7 @@ const CameraDebug: React.FC = () => {
           <p>mediaDevices API: {browserSupport.mediaDevices ? 'Available' : 'Not Available'}</p>
           <p>getUserMedia API: {browserSupport.getUserMedia ? 'Available' : 'Not Available'}</p>
           <p>Camera permission: {permissionState}</p>
+          <p>Video element: {isInitialized ? (videoRef.current ? 'Available' : 'Not available') : 'Initializing...'}</p>
           <p className="font-semibold mt-3 mb-1">Camera Constraints Used:</p>
           <pre className="text-xs overflow-auto">
             {JSON.stringify({

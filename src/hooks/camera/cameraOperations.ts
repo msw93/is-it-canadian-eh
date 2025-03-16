@@ -36,10 +36,19 @@ export const useCameraOperations = ({
         console.log('videoRef current:', !!videoRef.current);
       }
       
-      // Check if videoRef is available
+      // Perform an explicit check of videoRef before proceeding
       if (!videoRef.current) {
-        console.error('Video element reference is not available');
-        throw new Error("Video element reference is not available");
+        const errorMsg = "Video element reference is not available";
+        console.error(errorMsg);
+        
+        // Make this a descriptive error that users can understand
+        toast({
+          title: "Camera Error",
+          description: "Camera initialization failed. Please try refreshing the page.",
+          variant: "destructive"
+        });
+        
+        throw new Error(errorMsg);
       }
       
       if (!browserSupport.mediaDevices || !browserSupport.getUserMedia) {
@@ -103,18 +112,32 @@ export const useCameraOperations = ({
         throw new Error("Video element reference no longer available");
       }
       
+      // Ensure the video element is properly present in DOM
+      if (debug) {
+        console.log('Video element before assigning stream:', {
+          defined: !!videoRef.current,
+          inDocument: videoRef.current ? document.contains(videoRef.current) : false,
+          width: videoRef.current?.offsetWidth,
+          height: videoRef.current?.offsetHeight
+        });
+      }
+      
       // Assign the stream to the video element
       videoRef.current.srcObject = stream;
       
-      // Set up onloadedmetadata to ensure video dimensions are available
+      // Make sure onloadedmetadata handler is set before setting srcObject
       videoRef.current.onloadedmetadata = () => {
         if (debug) console.log('Video metadata loaded - video element ready');
+        
+        // Video is ready, update state
         setIsActive(true);
         
         // Get video dimensions
         if (videoRef.current) {
           const track = stream.getVideoTracks()[0];
           const settings = track.getSettings();
+          
+          // Use settings from the track if available, otherwise fall back to video element
           setVideoWidth(settings.width || videoRef.current.videoWidth || 0);
           setVideoHeight(settings.height || videoRef.current.videoHeight || 0);
           

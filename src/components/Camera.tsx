@@ -1,5 +1,5 @@
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Camera as CameraIcon, X, Image, AlertCircle } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,6 +10,8 @@ interface CameraComponentProps {
 }
 
 const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => {
+  const [isInitialized, setIsInitialized] = useState(false);
+  
   const {
     videoRef,
     canvasRef,
@@ -26,18 +28,34 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
     debug: true // Enable debug mode for verbose logging
   });
 
+  // Mark as initialized once component is mounted and refs are created
+  useEffect(() => {
+    setIsInitialized(true);
+    
+    console.log('Camera component initialized, video ref:', 
+      videoRef.current ? 'Available ✅' : 'Not available ❌');
+  }, []);
+  
   useEffect(() => {
     console.log('Camera component state:', {
       isActive,
       capturedImage: capturedImage ? 'Image captured' : null,
       error,
       browserSupport,
-      videoRef: videoRef.current ? 'Available' : 'Not available'
+      videoRef: videoRef.current ? 'Available' : 'Not available',
+      isInitialized
     });
-  }, [isActive, capturedImage, error, browserSupport, videoRef]);
+  }, [isActive, capturedImage, error, browserSupport, videoRef, isInitialized]);
 
   const handleStartCamera = () => {
     console.log('Start camera button clicked - timestamp:', new Date().toISOString());
+    console.log('Video ref before start:', videoRef.current ? 'Available ✅' : 'Not available ❌');
+    
+    if (!videoRef.current) {
+      console.error('Video element not available when trying to start camera');
+      return;
+    }
+    
     startCamera();
   };
 
@@ -68,11 +86,13 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
             <Button 
               onClick={handleStartCamera} 
               className="bg-canada-red hover:bg-canada-red/90 text-white mb-2"
+              disabled={!isInitialized || !videoRef.current}
             >
               Try Again
             </Button>
             <div className="text-xs text-gray-500 mt-2">
               <p>Camera Support: {browserSupport.mediaDevices ? '✅' : '❌'} API / {browserSupport.getUserMedia ? '✅' : '❌'} Access</p>
+              <p>Video Element: {isInitialized ? (videoRef.current ? '✅ Ready' : '❌ Not found') : '⏳ Initializing'}</p>
             </div>
           </div>
         )}
@@ -116,9 +136,13 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                   onClick={handleStartCamera} 
                   className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3 w-full"
                   size="lg"
+                  disabled={!isInitialized || !videoRef.current}
                 >
                   Start Camera
                 </Button>
+                {!isInitialized && (
+                  <p className="text-xs text-amber-600">Initializing camera components...</p>
+                )}
                 <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2 w-full">
                   <input
                     type="file"
