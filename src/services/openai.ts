@@ -30,7 +30,7 @@ export const analyzeProduct = async (imageDataUrl: string): Promise<{
   alternatives: Alternative[];
 }> => {
   try {
-    console.log("Sending image to Edge Function for analysis...");
+    console.log("Sending image to Edge Function for analysis...", new Date().toISOString());
     
     // Call the Supabase Edge Function to analyze the product
     const { data, error } = await supabase.functions.invoke('analyze-product', {
@@ -38,15 +38,16 @@ export const analyzeProduct = async (imageDataUrl: string): Promise<{
     });
     
     if (error) {
-      console.error('Edge function error:', error);
+      console.error('Edge function error:', error, new Date().toISOString());
       throw new Error(`Failed to analyze product: ${error.message}`);
     }
     
-    console.log("Analysis complete:", data);
+    console.log("Analysis complete:", new Date().toISOString());
+    console.log("Response data structure:", Object.keys(data));
     
     return data;
   } catch (error) {
-    console.error('Error in analyzeProduct:', error);
+    console.error('Error in analyzeProduct:', error, new Date().toISOString());
     
     // Fallback to a basic response if the analysis fails
     return {

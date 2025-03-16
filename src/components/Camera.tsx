@@ -38,13 +38,25 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
 
   // Debug handler for start camera click
   const handleStartCamera = () => {
-    console.log('Start camera button clicked');
+    console.log('Start camera button clicked - timestamp:', new Date().toISOString());
     startCamera();
+  };
+
+  // Debug handler for capture image button
+  const handleCaptureImage = () => {
+    console.log('Capture image button clicked - timestamp:', new Date().toISOString());
+    captureImage();
+  };
+
+  // Debug handler for reset camera button
+  const handleResetCamera = () => {
+    console.log('Reset camera button clicked - timestamp:', new Date().toISOString());
+    resetCamera();
   };
 
   // Debug handler for file upload
   const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    console.log('File input change detected');
+    console.log('File input change detected - timestamp:', new Date().toISOString());
     handleFileUpload(event);
   };
 
@@ -77,7 +89,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
               className="object-cover w-full h-full" 
             />
             <Button 
-              onClick={resetCamera}
+              onClick={handleResetCamera}
               className="absolute top-4 right-4 bg-black/30 backdrop-blur-sm hover:bg-black/50 rounded-full p-2"
             >
               <X className="h-5 w-5 text-white" />
@@ -92,9 +104,9 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 playsInline
                 muted
                 className="w-full h-full object-cover"
-                onCanPlay={() => console.log('Video can now play')}
+                onCanPlay={() => console.log('Video can now play - timestamp:', new Date().toISOString())}
                 onError={(e) => {
-                  console.error('Video element error:', e);
+                  console.error('Video element error - timestamp:', new Date().toISOString());
                   const errorCode = e.currentTarget?.error?.code || 'unknown';
                   const errorMessage = e.currentTarget?.error?.message || 'Unknown video error';
                   console.error(`Video error code: ${errorCode}, message: ${errorMessage}`);
@@ -106,12 +118,12 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
                 <Button 
                   onClick={handleStartCamera} 
-                  className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3"
+                  className="bg-canada-red hover:bg-canada-red/90 text-white mb-4 px-6 py-3 w-full"
                   size="lg"
                 >
                   Start Camera
                 </Button>
-                <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2">
+                <label className="flex items-center justify-center space-x-2 cursor-pointer text-sm text-gray-600 hover:text-canada-red transition-colors p-2 w-full">
                   <input
                     type="file"
                     accept="image/*"
@@ -133,7 +145,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       {isActive && !capturedImage && (
         <div className="flex space-x-4">
           <Button
-            onClick={captureImage}
+            onClick={handleCaptureImage}
             className="bg-canada-red hover:bg-canada-red/90 text-white px-8 py-6 rounded-full"
           >
             <CameraIcon className="h-6 w-6" />
