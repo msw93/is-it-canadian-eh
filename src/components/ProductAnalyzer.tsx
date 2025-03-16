@@ -42,7 +42,9 @@ const ProductAnalyzer: React.FC = () => {
     setIsAnalyzing(true);
     
     try {
+      console.log("Sending image for analysis...");
       const analysis = await analyzeProduct(imageDataUrl);
+      console.log("Analysis complete:", analysis);
       setResult(analysis.result);
       setAlternatives(analysis.alternatives);
       
