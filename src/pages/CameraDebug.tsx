@@ -78,6 +78,12 @@ const CameraDebug: React.FC = () => {
         throw new Error("Your browser doesn't support camera access");
       }
       
+      // Verify video element is available
+      if (!videoRef.current) {
+        console.error(`[${timestamp}] Video element reference is not available`);
+        throw new Error("Video element reference is not available");
+      }
+      
       setError(null);
       console.log(`[${timestamp}] Requesting camera permission...`);
       
@@ -123,30 +129,39 @@ const CameraDebug: React.FC = () => {
       const constraints_applied = videoTrack.getConstraints();
       console.log(`[${timestamp}] Applied constraints:`, constraints_applied);
       
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        setIsActive(true);
-        console.log(`[${timestamp}] Video element connected to stream`);
+      // Double-check if videoRef is still available
+      if (!videoRef.current) {
+        console.error(`[${timestamp}] Video element reference no longer available after getting stream`);
         
-        // Log video element dimensions on metadata load
-        videoRef.current.onloadedmetadata = () => {
-          if (!videoRef.current) return;
-          console.log(`[${timestamp}] Video metadata loaded. Dimensions:`, {
-            videoWidth: videoRef.current.videoWidth,
-            videoHeight: videoRef.current.videoHeight,
-            offsetWidth: videoRef.current.offsetWidth,
-            offsetHeight: videoRef.current.offsetHeight
-          });
-        };
-        
-        toast({
-          title: "Camera activated",
-          description: `Stream ID: ${stream.id.substring(0, 8)}...`,
+        // Make sure to clean up the stream
+        stream.getTracks().forEach(track => {
+          console.log(`[${timestamp}] Stopping track due to missing video element:`, track.kind);
+          track.stop();
         });
-      } else {
-        console.error(`[${timestamp}] Video reference not available`);
-        throw new Error('Video reference not available');
+        
+        throw new Error("Video element reference no longer available");
       }
+      
+      // Now attach stream to video element
+      videoRef.current.srcObject = stream;
+      
+      // Set isActive only when metadata is loaded
+      videoRef.current.onloadedmetadata = () => {
+        console.log(`[${timestamp}] Video metadata loaded - video element ready`);
+        setIsActive(true);
+        
+        if (videoRef.current) {
+          console.log(`[${timestamp}] Video dimensions after metadata loaded:`, 
+            videoRef.current.videoWidth, 'x', videoRef.current.videoHeight);
+        }
+      };
+      
+      console.log(`[${timestamp}] Video element connected to stream`);
+      
+      toast({
+        title: "Camera activated",
+        description: `Stream ID: ${stream.id.substring(0, 8)}...`,
+      });
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Camera access failed";
       console.error(`[${timestamp}] CAMERA ERROR:`, err);

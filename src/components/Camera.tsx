@@ -1,3 +1,4 @@
+
 import React, { useEffect } from 'react';
 import { Camera as CameraIcon, X, Image, AlertCircle } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -30,9 +31,10 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       isActive,
       capturedImage: capturedImage ? 'Image captured' : null,
       error,
-      browserSupport
+      browserSupport,
+      videoRef: videoRef.current ? 'Available' : 'Not available'
     });
-  }, [isActive, capturedImage, error, browserSupport]);
+  }, [isActive, capturedImage, error, browserSupport, videoRef]);
 
   const handleStartCamera = () => {
     console.log('Start camera button clicked - timestamp:', new Date().toISOString());

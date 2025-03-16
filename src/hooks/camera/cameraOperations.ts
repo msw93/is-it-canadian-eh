@@ -33,6 +33,13 @@ export const useCameraOperations = ({
         console.log('navigator.mediaDevices.getUserMedia available:', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
         console.log('screen dimensions:', window.innerWidth, 'x', window.innerHeight);
         console.log('pixel ratio:', window.devicePixelRatio);
+        console.log('videoRef current:', !!videoRef.current);
+      }
+      
+      // Check if videoRef is available
+      if (!videoRef.current) {
+        console.error('Video element reference is not available');
+        throw new Error("Video element reference is not available");
       }
       
       if (!browserSupport.mediaDevices || !browserSupport.getUserMedia) {
@@ -86,45 +93,55 @@ export const useCameraOperations = ({
         });
       }
       
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+      // Double-check if videoRef is still available (it could have changed during async operation)
+      if (!videoRef.current) {
+        if (debug) console.error('Video element reference no longer available after getting stream');
+        
+        // Make sure to clean up the stream
+        stream.getTracks().forEach(track => track.stop());
+        
+        throw new Error("Video element reference no longer available");
+      }
+      
+      // Assign the stream to the video element
+      videoRef.current.srcObject = stream;
+      
+      // Set up onloadedmetadata to ensure video dimensions are available
+      videoRef.current.onloadedmetadata = () => {
+        if (debug) console.log('Video metadata loaded - video element ready');
         setIsActive(true);
         
         // Get video dimensions
-        const track = stream.getVideoTracks()[0];
-        const settings = track.getSettings();
-        setVideoWidth(settings.width || 0);
-        setVideoHeight(settings.height || 0);
-        
-        if (debug) {
-          console.log("Camera started with dimensions:", settings.width, "x", settings.height);
-          console.log("Camera track settings:", settings);
+        if (videoRef.current) {
+          const track = stream.getVideoTracks()[0];
+          const settings = track.getSettings();
+          setVideoWidth(settings.width || videoRef.current.videoWidth || 0);
+          setVideoHeight(settings.height || videoRef.current.videoHeight || 0);
           
-          // Check if the video element is displayed correctly
-          const videoEl = videoRef.current;
-          console.log("Video element:", {
-            offsetWidth: videoEl.offsetWidth,
-            offsetHeight: videoEl.offsetHeight,
-            clientWidth: videoEl.clientWidth, 
-            clientHeight: videoEl.clientHeight,
-            videoWidth: videoEl.videoWidth,
-            videoHeight: videoEl.videoHeight
-          });
-          
-          // Set up video element event listeners for debugging
-          videoEl.addEventListener('loadedmetadata', () => {
-            console.log('Video loadedmetadata event fired');
-            console.log('Video dimensions after metadata:', videoEl.videoWidth, 'x', videoEl.videoHeight);
-          });
-          
-          videoEl.addEventListener('resize', () => {
-            console.log('Video resize event fired');
-            console.log('Video dimensions after resize:', videoEl.videoWidth, 'x', videoEl.videoHeight);
-          });
+          if (debug) {
+            console.log("Camera started with dimensions:", settings.width, "x", settings.height);
+            console.log("Video element dimensions:", videoRef.current.videoWidth, "x", videoRef.current.videoHeight);
+          }
         }
-      } else {
-        if (debug) console.error('Video reference not available');
-        throw new Error('Video reference not available');
+      };
+      
+      // Add error handler for video element
+      videoRef.current.onerror = (e) => {
+        if (debug) console.error('Video element error:', e);
+        setError("Video element error occurred");
+      };
+      
+      if (debug) {
+        // Check if the video element is displayed correctly
+        const videoEl = videoRef.current;
+        console.log("Video element:", {
+          offsetWidth: videoEl.offsetWidth,
+          offsetHeight: videoEl.offsetHeight,
+          clientWidth: videoEl.clientWidth, 
+          clientHeight: videoEl.clientHeight,
+          videoWidth: videoEl.videoWidth,
+          videoHeight: videoEl.videoHeight
+        });
       }
     } catch (err) {
       console.error('Error accessing camera:', err);
