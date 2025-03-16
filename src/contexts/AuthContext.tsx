@@ -1,3 +1,4 @@
+
 import React, { createContext, useState, useCallback, useEffect } from 'react';
 import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
@@ -38,17 +39,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Check for existing session on load
   useEffect(() => {
     const checkSession = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (data.session) {
-        // Get user from Supabase session
-        const { id, email } = data.session.user;
-        setUser({
-          id,
-          email: email || 'user@example.com',
-          name: email?.split('@')[0] || 'User',
-          tier: 'free',
-          searchesRemaining: 5
-        });
+      try {
+        console.log('Checking auth session...');
+        const { data, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error('Error checking session:', error);
+          return;
+        }
+        
+        console.log('Session data:', data.session ? 'Found' : 'Not found');
+        
+        if (data.session) {
+          // Get user from Supabase session
+          const { id, email } = data.session.user;
+          
+          // Check if we have a dev mode flag in localStorage
+          const devModeActive = localStorage.getItem('devModeActive') === 'true';
+          if (devModeActive) {
+            console.log('Restoring dev mode from localStorage');
+            setIsDevMode(true);
+          }
+          
+          setUser({
+            id,
+            email: email || 'user@example.com',
+            name: email?.split('@')[0] || 'User',
+            tier: 'free',
+            searchesRemaining: 5
+          });
+        }
+      } catch (e) {
+        console.error('Unexpected error during session check:', e);
       }
     };
     
@@ -56,6 +78,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     // Listen for auth changes
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth state changed:', event);
+      
       if (event === 'SIGNED_IN' && session) {
         const { id, email } = session.user;
         setUser({
@@ -68,6 +92,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (event === 'SIGNED_OUT') {
         setUser(null);
+        // Clear dev mode when signed out
+        setIsDevMode(false);
+        localStorage.removeItem('devModeActive');
       }
     });
     
@@ -146,9 +173,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   
   const logout = useCallback(async () => {
+    console.log('Logging out, dev mode status:', isDevMode);
     await supabase.auth.signOut();
     setUser(null);
     setIsDevMode(false);
+    localStorage.removeItem('devModeActive');
     
     toast({
       title: "Logged out",
@@ -157,7 +186,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     // Redirect to landing page after logout
     window.location.href = '/';
-  }, []);
+  }, [isDevMode]);
   
   const openLogin = useCallback((onSuccess?: () => void) => {
     if (onSuccess) {
@@ -168,6 +197,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   
   // Dev mode login - allows bypassing Supabase auth during development
   const devModeLogin = useCallback(() => {
+    console.log('Dev mode login activated');
     // Set a mock user
     setUser({
       id: 'dev-user-123',
@@ -177,6 +207,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       searchesRemaining: 999
     });
     setIsDevMode(true);
+    
+    // Store dev mode in localStorage to persist through page reloads
+    localStorage.setItem('devModeActive', 'true');
     
     toast({
       title: "DEV MODE ACTIVE",

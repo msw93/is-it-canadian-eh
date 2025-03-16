@@ -6,15 +6,18 @@ import { useEffect, useState } from 'react';
 
 const Header = () => {
   const { isLoggedIn, openLogin, logout, devModeLogin, isDevMode } = useAuth();
-  const [isDev, setIsDev] = useState(false);
+  const [isDevelopmentEnv, setIsDevelopmentEnv] = useState(false);
   
-  // Check if we're in development mode
+  // Ensure consistent detection of development environment
   useEffect(() => {
     // Check if we're in development mode (vite sets import.meta.env.DEV)
-    setIsDev(import.meta.env.DEV);
-    console.log('App environment:', import.meta.env.DEV ? 'Development' : 'Production');
+    const isDevEnvironment = import.meta.env.DEV === true;
+    setIsDevelopmentEnv(isDevEnvironment);
+    
+    console.log('App environment:', isDevEnvironment ? 'Development' : 'Production');
     console.log('Auth status:', isLoggedIn ? 'Logged in' : 'Not logged in');
     console.log('Is dev mode:', isDevMode ? 'Yes' : 'No');
+    console.log('Dev button should be visible:', isDevEnvironment && !isLoggedIn);
   }, [isLoggedIn, isDevMode]);
 
   return (
@@ -26,7 +29,8 @@ const Header = () => {
         </Link>
 
         <div className="flex items-center gap-2">
-          {isDev && !isLoggedIn && (
+          {/* Always show dev mode button in development environment when not logged in */}
+          {isDevelopmentEnv && !isLoggedIn && (
             <Button 
               variant="outline" 
               size="sm"
