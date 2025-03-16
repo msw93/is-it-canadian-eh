@@ -1,61 +1,102 @@
+
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useToast } from "@/components/ui/use-toast";
 
 interface UseCameraProps {
   onImageCapture: (imageDataUrl: string) => void;
+  debug?: boolean; // Added debug option
+}
+
+interface BrowserSupport {
+  mediaDevices: boolean;
+  getUserMedia: boolean;
 }
 
 interface UseCameraReturn {
-  cameraRef: React.RefObject<HTMLVideoElement>;
+  videoRef: React.RefObject<HTMLVideoElement>;
+  canvasRef: React.RefObject<HTMLCanvasElement>;
   capturedImage: string | null;
+  isActive: boolean;
+  error: string | null;
+  browserSupport: BrowserSupport;
   startCamera: () => Promise<void>;
   stopCamera: () => void;
   captureImage: () => void;
   handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  streamActive: boolean;
-  videoWidth: number;
-  videoHeight: number;
+  resetCamera: () => void; // Added reset function
 }
 
-const useCamera = ({ onImageCapture }: UseCameraProps): UseCameraReturn => {
-  const cameraRef = useRef<HTMLVideoElement>(null);
+const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCameraReturn => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
-  const [streamActive, setStreamActive] = useState(false);
+  const [isActive, setIsActive] = useState(false);
   const [videoWidth, setVideoWidth] = useState(0);
   const [videoHeight, setVideoHeight] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  
+  // Check browser support for camera
+  const browserSupport = {
+    mediaDevices: !!navigator.mediaDevices,
+    getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+  };
   
   const startCamera = useCallback(async () => {
     try {
+      if (!browserSupport.mediaDevices || !browserSupport.getUserMedia) {
+        throw new Error("Your browser doesn't support camera access");
+      }
+      
+      setError(null);
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      if (cameraRef.current) {
-        cameraRef.current.srcObject = stream;
-        setStreamActive(true);
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        setIsActive(true);
         
         // Get video dimensions
         const track = stream.getVideoTracks()[0];
         const settings = track.getSettings();
         setVideoWidth(settings.width || 0);
         setVideoHeight(settings.height || 0);
+        
+        if (debug) {
+          console.log("Camera started with dimensions:", settings.width, "x", settings.height);
+        }
       }
-    } catch (error) {
-      console.error('Error accessing camera:', error);
+    } catch (err) {
+      console.error('Error accessing camera:', err);
+      setError(err instanceof Error ? err.message : "Camera access failed");
       toast({
         title: "Error",
         description: "Could not access the camera. Please check your permissions.",
         variant: "destructive"
       });
     }
-  }, [cameraRef, toast]);
+  }, [toast, browserSupport, debug]);
   
   const stopCamera = useCallback(() => {
-    if (cameraRef.current && cameraRef.current.srcObject) {
-      const stream = cameraRef.current.srcObject as MediaStream;
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
       stream.getTracks().forEach(track => track.stop());
-      cameraRef.current.srcObject = null;
-      setStreamActive(false);
+      videoRef.current.srcObject = null;
+      setIsActive(false);
+      
+      if (debug) {
+        console.log("Camera stopped");
+      }
     }
-  }, [cameraRef]);
+  }, [debug]);
+  
+  const resetCamera = useCallback(() => {
+    setCapturedImage(null);
+    setError(null);
+    
+    if (debug) {
+      console.log("Camera reset");
+    }
+  }, [debug]);
   
   useEffect(() => {
     return () => {
@@ -64,39 +105,43 @@ const useCamera = ({ onImageCapture }: UseCameraProps): UseCameraReturn => {
   }, [stopCamera]);
   
   const captureImage = useCallback(() => {
-    if (!cameraRef.current || !streamActive) return;
+    if (!videoRef.current || !isActive) return;
     
     try {
-      const canvas = document.createElement('canvas');
+      if (!canvasRef.current) {
+        throw new Error("Canvas reference not available");
+      }
+      
+      const canvas = canvasRef.current;
       canvas.width = videoWidth;
       canvas.height = videoHeight;
       
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        toast({
-          title: "Error",
-          description: "Could not get canvas context",
-          variant: "destructive"
-        });
-        return;
+        throw new Error("Could not get canvas context");
       }
       
-      ctx.drawImage(cameraRef.current, 0, 0, videoWidth, videoHeight);
+      ctx.drawImage(videoRef.current, 0, 0, videoWidth, videoHeight);
       
       // Convert to data URL
       const imageDataUrl = canvas.toDataURL('image/jpeg');
       setCapturedImage(imageDataUrl);
       onImageCapture(imageDataUrl);
       stopCamera();
-    } catch (error) {
-      console.error('Error capturing image:', error);
+      
+      if (debug) {
+        console.log("Image captured with dimensions:", videoWidth, "x", videoHeight);
+      }
+    } catch (err) {
+      console.error('Error capturing image:', err);
+      setError(err instanceof Error ? err.message : "Image capture failed");
       toast({
         title: "Error",
         description: "Could not capture image",
         variant: "destructive"
       });
     }
-  }, [cameraRef, streamActive, videoWidth, videoHeight, onImageCapture, stopCamera, toast]);
+  }, [videoRef, canvasRef, isActive, videoWidth, videoHeight, onImageCapture, stopCamera, toast, debug]);
   
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -116,6 +161,10 @@ const useCamera = ({ onImageCapture }: UseCameraProps): UseCameraReturn => {
       const imageDataUrl = e.target?.result as string;
       setCapturedImage(imageDataUrl);
       onImageCapture(imageDataUrl);
+      
+      if (debug) {
+        console.log("Image uploaded:", file.name, file.type, file.size);
+      }
     };
     reader.onerror = () => {
       toast({
@@ -128,15 +177,17 @@ const useCamera = ({ onImageCapture }: UseCameraProps): UseCameraReturn => {
   };
   
   return {
-    cameraRef,
+    videoRef,
+    canvasRef,
     capturedImage,
+    isActive,
+    error,
+    browserSupport,
     startCamera,
     stopCamera,
     captureImage,
     handleFileUpload,
-    streamActive,
-    videoWidth,
-    videoHeight
+    resetCamera
   };
 };
 
