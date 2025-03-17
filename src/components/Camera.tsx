@@ -1,26 +1,33 @@
 
 import React, { useRef, useState, useEffect } from 'react';
-import { Camera as CameraIcon, X, Image, AlertCircle } from 'lucide-react';
+import { Camera as CameraIcon, X, Image, AlertCircle, RefreshCcw } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import useCamera from '@/hooks/useCamera';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface CameraComponentProps {
   onImageCapture: (imageDataUrl: string) => void;
 }
 
 const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [capturedImage, setCapturedImage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      stopCamera();
-    };
-  }, []);
+  const isMobile = useIsMobile();
+  const {
+    videoRef,
+    canvasRef,
+    isActive,
+    error,
+    capturedImage,
+    startCamera,
+    stopCamera,
+    captureImage,
+    handleFileUpload,
+    resetCamera,
+    switchCamera
+  } = useCamera({ 
+    onImageCapture,
+    debug: true
+  });
 
   // Log component mount for debugging
   useEffect(() => {
@@ -29,106 +36,6 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       console.log('Camera component unmounted');
     };
   }, []);
-
-  const startCamera = async () => {
-    try {
-      console.log('Starting camera...');
-      setError(null);
-      
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: true,
-        audio: false
-      });
-
-      console.log('Stream obtained:', stream);
-      
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        setIsStreaming(true);
-      } else {
-        console.error('Video element not available');
-        setError('Video element not available');
-      }
-    } catch (err) {
-      console.error('Error accessing camera:', err);
-      setError(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  };
-
-  const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-      setIsStreaming(false);
-      console.log('Camera stopped');
-    }
-  };
-
-  const captureImage = () => {
-    if (!videoRef.current || !canvasRef.current) return;
-    
-    try {
-      console.log('Capturing image...');
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      
-      // Set canvas dimensions to match video
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      
-      // Draw the current video frame to the canvas
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      
-      // Convert to data URL
-      const imageDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-      console.log('Image captured successfully');
-      
-      // Update state and pass image to parent
-      setCapturedImage(imageDataUrl);
-      onImageCapture(imageDataUrl);
-      
-      // Stop the camera after capturing
-      stopCamera();
-    } catch (err) {
-      console.error('Error capturing image:', err);
-      setError(`Capture error: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  };
-
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    
-    console.log('File selected:', file.name);
-    
-    if (!file.type.startsWith('image/')) {
-      setError('Please select an image file');
-      return;
-    }
-    
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const imageDataUrl = e.target?.result as string;
-      setCapturedImage(imageDataUrl);
-      onImageCapture(imageDataUrl);
-      console.log('File uploaded successfully');
-    };
-    reader.onerror = () => {
-      setError('Could not read the selected file');
-    };
-    
-    reader.readAsDataURL(file);
-  };
-
-  const resetCamera = () => {
-    console.log('Resetting camera');
-    setCapturedImage(null);
-    setError(null);
-  };
 
   return (
     <div className="flex flex-col items-center w-full max-w-md mx-auto">
@@ -172,10 +79,10 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
               autoPlay 
               playsInline
               muted
-              className={`w-full h-full object-cover ${isStreaming ? 'block' : 'hidden'}`}
+              className={`w-full h-full object-cover ${isActive ? 'block' : 'hidden'}`}
             />
             
-            {!isStreaming && (
+            {!isActive && (
               <div className="flex flex-col items-center justify-center w-full h-full p-6 text-center z-10">
                 <CameraIcon className="w-16 h-16 text-canada-red mb-4 animate-pulse" />
                 <p className="text-gray-700 mb-6">Tap to activate camera and check if your product is Canadian, eh?</p>
@@ -205,6 +112,18 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
                 </div>
               </div>
             )}
+            
+            {/* Camera switch button (visible only when camera is active and on mobile) */}
+            {isActive && isMobile && (
+              <Button
+                onClick={() => switchCamera()}
+                className="absolute top-4 right-4 bg-black/30 backdrop-blur-sm hover:bg-black/50 rounded-full p-2 cursor-pointer z-20"
+                type="button"
+                title="Switch Camera"
+              >
+                <RefreshCcw className="h-5 w-5 text-white" />
+              </Button>
+            )}
           </>
         )}
       </Card>
@@ -212,7 +131,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ onImageCapture }) => 
       {/* Hidden canvas for image capture */}
       <canvas ref={canvasRef} className="hidden" />
       
-      {isStreaming && !capturedImage && (
+      {isActive && !capturedImage && (
         <div className="flex space-x-4">
           <Button
             onClick={() => captureImage()}

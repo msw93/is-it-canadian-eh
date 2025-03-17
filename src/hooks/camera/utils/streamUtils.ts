@@ -1,16 +1,16 @@
-
 /**
  * Utility functions for handling media streams
  */
 
 /**
  * Get camera constraints for getUserMedia
+ * @param facingMode The desired camera facing mode ('environment' or 'user')
  * @returns MediaStreamConstraints object
  */
-export const getCameraConstraints = (): MediaStreamConstraints => {
+export const getCameraConstraints = (facingMode: 'environment' | 'user' = 'environment'): MediaStreamConstraints => {
   return { 
     video: { 
-      facingMode: 'environment',
+      facingMode: facingMode,
       width: { ideal: 1280 },
       height: { ideal: 720 }
     } 
@@ -72,4 +72,27 @@ export const stopMediaStream = (stream: MediaStream, debug = false): void => {
     if (debug) console.log(`Stopping track: ${track.kind}`);
     track.stop();
   });
+};
+
+/**
+ * Check if device has multiple cameras (front and back)
+ * @returns Promise with boolean indicating if device has multiple cameras
+ */
+export const hasMultipleCameras = async (): Promise<boolean> => {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoDevices = devices.filter(device => device.kind === 'videoinput');
+    return videoDevices.length > 1;
+  } catch (err) {
+    console.error('Error checking for multiple cameras:', err);
+    return false;
+  }
+};
+
+/**
+ * Check if the device is likely a mobile device based on userAgent
+ * @returns boolean indicating if device is mobile
+ */
+export const isMobileDevice = (): boolean => {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 };

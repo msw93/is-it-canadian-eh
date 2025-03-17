@@ -22,6 +22,8 @@ export interface UseCameraReturn {
   handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   resetCamera: () => void;
   isInitialized: boolean;
+  facingMode: 'environment' | 'user';
+  switchCamera: () => Promise<void>;
 }
 
 // Add the BrowserSupport interface that was missing

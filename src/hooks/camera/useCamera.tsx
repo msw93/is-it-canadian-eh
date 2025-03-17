@@ -1,20 +1,38 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { UseCameraProps, UseCameraReturn } from './types';
+import { getCameraConstraints, hasMultipleCameras, isMobileDevice } from './utils/streamUtils';
+import { useToast } from "@/components/ui/use-toast";
 
 const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCameraReturn => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { toast } = useToast();
   
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [hasMultipleVideoDevices, setHasMultipleVideoDevices] = useState(false);
   
   // Browser support check is simplified
   const browserSupport = {
     mediaDevices: !!navigator.mediaDevices,
     getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
   };
+  
+  // Check for multiple cameras on init
+  useEffect(() => {
+    const checkCameras = async () => {
+      const multiple = await hasMultipleCameras();
+      setHasMultipleVideoDevices(multiple);
+      if (debug) console.log(`Device has ${multiple ? 'multiple' : 'single'} camera`);
+    };
+    
+    if (browserSupport.mediaDevices) {
+      checkCameras();
+    }
+  }, [browserSupport.mediaDevices, debug]);
   
   // Clean up when component unmounts
   useEffect(() => {
@@ -26,15 +44,9 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
   
   const startCamera = async () => {
     try {
-      if (debug) console.log('startCamera called');
+      if (debug) console.log(`startCamera called with facingMode: ${facingMode}`);
       
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
-          facingMode: 'environment',
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        } 
-      });
+      const stream = await navigator.mediaDevices.getUserMedia(getCameraConstraints(facingMode));
       
       if (debug) console.log('Stream obtained:', stream.id);
       
@@ -48,6 +60,12 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
     } catch (err) {
       console.error('Error accessing camera:', err);
       setError(err instanceof Error ? err.message : 'Camera access failed');
+      
+      toast({
+        title: "Camera Error",
+        description: err instanceof Error ? err.message : 'Camera access failed',
+        variant: "destructive"
+      });
     }
   };
   
@@ -60,6 +78,48 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
       
       if (debug) console.log('Camera stopped');
     }
+  };
+  
+  const switchCamera = async () => {
+    if (debug) console.log('Switching camera...');
+    
+    // Only proceed if device has multiple cameras or is a mobile device
+    if (!hasMultipleVideoDevices && !isMobileDevice()) {
+      if (debug) console.log('Cannot switch camera - no multiple cameras detected');
+      toast({
+        title: "Camera Switch Failed",
+        description: "Your device doesn't appear to have multiple cameras",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Stop current camera
+    stopCamera();
+    
+    // Toggle facing mode
+    const newMode = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(newMode);
+    
+    if (debug) console.log(`Camera facing mode switched to: ${newMode}`);
+    
+    // Small delay to ensure camera is properly stopped before restarting
+    setTimeout(async () => {
+      try {
+        // Start camera with new facing mode
+        await startCamera();
+        
+        toast({
+          title: "Camera Switched",
+          description: newMode === 'user' ? "Using front camera" : "Using back camera",
+        });
+      } catch (err) {
+        console.error('Error switching camera:', err);
+        // If switching fails, try to restart with original mode
+        setFacingMode(facingMode);
+        startCamera();
+      }
+    }, 300);
   };
   
   const captureImage = () => {
@@ -133,7 +193,9 @@ const useCamera = ({ onImageCapture, debug = false }: UseCameraProps): UseCamera
     captureImage,
     handleFileUpload,
     resetCamera,
-    isInitialized: true // We now always return this as true for simplicity
+    isInitialized: true,
+    facingMode,
+    switchCamera
   };
 };
 
