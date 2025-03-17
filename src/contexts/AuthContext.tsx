@@ -43,7 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .from('user_subscriptions')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
       
       if (error) {
         console.error('Error fetching subscription data:', error);
@@ -157,6 +157,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               searchesRemaining: subscriptionData?.searches_remaining || 10,
               lastResetDate: subscriptionData?.last_reset_date
             });
+            
+            console.log('User session restored from Supabase:', id);
           } catch (subError) {
             console.error('Error setting up user subscription:', subError);
             // Still set the user even if subscription setup fails
@@ -199,8 +201,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             lastResetDate: subscriptionData?.last_reset_date
           });
           
-          // Navigate to app after successful login - commenting this out since we now handle navigation in SignIn
-          // window.location.href = '/app';
+          console.log('User signed in, state updated:', id);
+          
+          // Execute callback if provided
+          if (onLoginSuccess) {
+            console.log('Executing onLoginSuccess callback');
+            onLoginSuccess();
+            setOnLoginSuccess(undefined);
+          }
         } catch (subError) {
           console.error('Error setting up user subscription after sign-in:', subError);
           // Still set the user even if subscription setup fails
@@ -211,11 +219,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             tier: 'free',
             searchesRemaining: 10
           });
-          // Navigate to app after successful login - commenting this out since we now handle navigation in SignIn
-          // window.location.href = '/app';
+          
+          // Execute callback if provided
+          if (onLoginSuccess) {
+            console.log('Executing onLoginSuccess callback despite subscription error');
+            onLoginSuccess();
+            setOnLoginSuccess(undefined);
+          }
         }
       }
       if (event === 'SIGNED_OUT') {
+        console.log('User signed out, clearing state');
         setUser(null);
       }
     });
@@ -223,7 +237,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [onLoginSuccess]);
   
   const login = async (email: string, password: string) => {
     try {
@@ -247,6 +261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoginOpen(false);
       
       if (onLoginSuccess) {
+        console.log('Executing onLoginSuccess callback from login function');
         onLoginSuccess();
         setOnLoginSuccess(undefined);
       }
@@ -287,6 +302,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoginOpen(false);
       
       if (onLoginSuccess) {
+        console.log('Executing onLoginSuccess callback from signup function');
         onLoginSuccess();
         setOnLoginSuccess(undefined);
       }
@@ -316,6 +332,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
   
   const openLogin = useCallback((onSuccess?: () => void) => {
+    console.log('Opening login dialog, with callback:', !!onSuccess);
     if (onSuccess) {
       setOnLoginSuccess(() => onSuccess);
     }

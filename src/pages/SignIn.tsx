@@ -41,9 +41,11 @@ const SignIn: React.FC = () => {
         description: "Welcome back!",
       });
       
-      // Force navigation to app after successful login instead of relying on auth state change
       console.log("Login successful, manually navigating to /app");
-      navigate('/app');
+      // Fix: Allow a small delay before navigation to ensure auth state is properly updated
+      setTimeout(() => {
+        navigate('/app', { replace: true });
+      }, 100);
     } catch (error: any) {
       console.error("Login error in SignIn component:", error);
       toast({

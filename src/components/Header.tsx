@@ -8,9 +8,11 @@ const Header = () => {
   const navigate = useNavigate();
 
   const handleLogin = () => {
+    console.log("Header: handleLogin called");
     openLogin(() => {
       console.log("Login callback executed, navigating to /app");
-      navigate('/app');
+      // Fixed: Use replace to avoid history stack issues
+      navigate('/app', { replace: true });
     });
   };
 

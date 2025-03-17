@@ -14,9 +14,18 @@ import AppVersion from './components/AppVersion';
 import Landing from './pages/Landing';
 import Index from './pages/Index';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 function App() {
+  console.log("App component rendered - initializing routes");
+  
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
