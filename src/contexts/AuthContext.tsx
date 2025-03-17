@@ -61,11 +61,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
   
+  // Create default subscription if none exists
+  const ensureSubscriptionExists = async (userId: string) => {
+    try {
+      // Check if subscription exists
+      const { data, error } = await supabase
+        .from('user_subscriptions')
+        .select('id')
+        .eq('user_id', userId);
+        
+      if (error) {
+        console.error('Error checking subscription:', error);
+        return;
+      }
+      
+      // If no subscription found, create default one
+      if (!data || data.length === 0) {
+        console.log('Creating default subscription for user:', userId);
+        const { error: insertError } = await supabase
+          .from('user_subscriptions')
+          .insert({
+            user_id: userId,
+            tier: 'free',
+            searches_remaining: 10
+          });
+          
+        if (insertError) {
+          console.error('Error creating subscription:', insertError);
+        }
+      }
+    } catch (error) {
+      console.error('Error in ensureSubscriptionExists:', error);
+    }
+  };
+  
   // Refresh the user's subscription data
   const refreshSubscriptionData = async () => {
     if (!user) return;
     
     try {
+      // First ensure subscription exists
+      await ensureSubscriptionExists(user.id);
+      
+      // Then fetch the subscription data
       const subscriptionData = await fetchSubscriptionData(user.id);
       
       if (subscriptionData) {
@@ -161,6 +199,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsDevMode(true);
           }
           
+          // Ensure subscription exists
+          await ensureSubscriptionExists(id);
+          
           // Fetch subscription data
           const subscriptionData = await fetchSubscriptionData(id);
           
@@ -186,6 +227,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (event === 'SIGNED_IN' && session) {
         const { id, email } = session.user;
+        
+        // Ensure subscription exists
+        await ensureSubscriptionExists(id);
         
         // Fetch subscription data
         const subscriptionData = await fetchSubscriptionData(id);

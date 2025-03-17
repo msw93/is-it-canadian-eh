@@ -11,9 +11,6 @@ const Index = () => {
   const navigate = useNavigate();
   const { isLoggedIn, user } = useAuth();
   
-  // In a real app, this would be fetched from a database
-  const userTier = isLoggedIn ? 'free' : null;
-  
   return (
     <div className="min-h-screen flex flex-col bg-canada-light relative overflow-hidden">
       <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>
@@ -35,7 +32,7 @@ const Index = () => {
         
         <ProductAnalyzer />
         
-        {!isLoggedIn || (isLoggedIn && userTier === 'free') ? (
+        {!isLoggedIn || (isLoggedIn && user?.tier === 'free') ? (
           <div className="w-full max-w-md mx-auto mt-10 border border-canada-red/20 rounded-lg p-5 bg-white/70 backdrop-blur-sm shadow-sm">
             <div className="text-center">
               <h3 className="text-lg font-medium text-gray-900 mb-2">Unlock Unlimited Product Checks</h3>

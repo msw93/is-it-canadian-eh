@@ -77,14 +77,22 @@ const Pricing: React.FC = () => {
               </div>
             </div>
             
-            <Button 
-              onClick={() => handleSubscribe('free')} 
-              variant="outline"
-              className="w-full"
-              disabled={isLoggedIn && user?.tier === 'free'}
-            >
-              {isLoggedIn && user?.tier === 'free' ? 'Current Plan' : 'Get Started'}
-            </Button>
+            <div className="space-y-3">
+              {isLoggedIn && user?.tier === 'free' && (
+                <div className="text-sm text-gray-500 text-center">
+                  You have <span className="font-medium">{user.searchesRemaining}</span> searches remaining
+                </div>
+              )}
+              
+              <Button 
+                onClick={() => handleSubscribe('free')} 
+                variant="outline"
+                className="w-full"
+                disabled={isLoggedIn && user?.tier === 'free'}
+              >
+                {isLoggedIn && user?.tier === 'free' ? 'Current Plan' : 'Get Started'}
+              </Button>
+            </div>
           </Card>
           
           {/* Premium Plan */}
