@@ -2,8 +2,8 @@
 import React from 'react';
 
 const AppVersion: React.FC = () => {
-  // Updating the version number to 2.4.3 to reflect login fix
-  const version = '2.4.3';
+  // Updating the version number to 2.4.4 to reflect dev mode removal and login fix
+  const version = '2.4.4';
   const buildDate = '2025-03-17';
   
   return (

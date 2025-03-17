@@ -36,6 +36,11 @@ const SignIn: React.FC = () => {
       console.log("Attempting to sign in...");
       await login(data.email, data.password);
       
+      toast({
+        title: "Login successful",
+        description: "Welcome back!",
+      });
+      
       // Force navigation to app after successful login instead of relying on auth state change
       console.log("Login successful, manually navigating to /app");
       navigate('/app');

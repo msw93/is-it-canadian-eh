@@ -3,7 +3,6 @@ import React, { createContext, useState, useCallback, useEffect } from 'react';
 import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
 import { supabase } from '@/integrations/supabase/client';
-import { useNavigate } from 'react-router-dom';
 import { SubscriptionTier } from '@/services/openai';
 
 // User type definition with updated subscription information
@@ -24,9 +23,6 @@ export type AuthContextType = {
   signup: (email: string, password: string, name: string) => Promise<void>;
   logout: () => void;
   openLogin: (onSuccess?: () => void) => void;
-  devModeLogin: () => void;
-  isDevMode: boolean;
-  toggleTier: () => Promise<void>;
   refreshSubscriptionData: () => Promise<void>;
 };
 
@@ -38,7 +34,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [onLoginSuccess, setOnLoginSuccess] = useState<(() => void) | undefined>(undefined);
-  const [isDevMode, setIsDevMode] = useState(false);
   
   // Fetch subscription data for a user
   const fetchSubscriptionData = async (userId: string) => {
@@ -129,60 +124,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
   
-  // Toggle between free and premium tier (dev only)
-  const toggleTier = async () => {
-    if (!user || !isDevMode) return;
-    
-    const newTier: SubscriptionTier = user.tier === 'free' ? 'premium' : 'free';
-    const newSearchesRemaining = newTier === 'free' ? 10 : 999;
-    
-    try {
-      if (isDevMode) {
-        // Just update the local state in dev mode
-        setUser({
-          ...user,
-          tier: newTier,
-          searchesRemaining: newSearchesRemaining
-        });
-        
-        toast({
-          title: `Switched to ${newTier} tier`,
-          description: `You now have ${newSearchesRemaining} searches remaining.`
-        });
-      } else {
-        // In a real app, this would update the database
-        const { error } = await supabase
-          .from('user_subscriptions')
-          .update({ 
-            tier: newTier,
-            searches_remaining: newSearchesRemaining
-          })
-          .eq('user_id', user.id);
-        
-        if (error) throw error;
-        
-        // Update local state
-        setUser({
-          ...user,
-          tier: newTier,
-          searchesRemaining: newSearchesRemaining
-        });
-        
-        toast({
-          title: `Switched to ${newTier} tier`,
-          description: `You now have ${newSearchesRemaining} searches remaining.`
-        });
-      }
-    } catch (error: any) {
-      console.error('Error toggling tier:', error);
-      toast({
-        title: "Error switching tier",
-        description: error.message || "Could not switch tier",
-        variant: "destructive",
-      });
-    }
-  };
-  
   // Check for existing session on load
   useEffect(() => {
     const checkSession = async () => {
@@ -200,13 +141,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (data.session) {
           // Get user from Supabase session
           const { id, email } = data.session.user;
-          
-          // Check if we have a dev mode flag in localStorage
-          const devModeActive = localStorage.getItem('devModeActive') === 'true';
-          if (devModeActive) {
-            console.log('Restoring dev mode from localStorage');
-            setIsDevMode(true);
-          }
           
           try {
             // Ensure subscription exists
@@ -265,8 +199,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             lastResetDate: subscriptionData?.last_reset_date
           });
           
-          // Navigate to app after successful login
-          window.location.href = '/app';
+          // Navigate to app after successful login - commenting this out since we now handle navigation in SignIn
+          // window.location.href = '/app';
         } catch (subError) {
           console.error('Error setting up user subscription after sign-in:', subError);
           // Still set the user even if subscription setup fails
@@ -277,15 +211,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             tier: 'free',
             searchesRemaining: 10
           });
-          // Navigate to app after successful login
-          window.location.href = '/app';
+          // Navigate to app after successful login - commenting this out since we now handle navigation in SignIn
+          // window.location.href = '/app';
         }
       }
       if (event === 'SIGNED_OUT') {
         setUser(null);
-        // Clear dev mode when signed out
-        setIsDevMode(false);
-        localStorage.removeItem('devModeActive');
       }
     });
     
@@ -371,11 +302,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   
   const logout = useCallback(async () => {
-    console.log('Logging out, dev mode status:', isDevMode);
+    console.log('Logging out');
     await supabase.auth.signOut();
     setUser(null);
-    setIsDevMode(false);
-    localStorage.removeItem('devModeActive');
     
     toast({
       title: "Logged out",
@@ -384,39 +313,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     // Redirect to landing page after logout
     window.location.href = '/';
-  }, [isDevMode]);
+  }, []);
   
   const openLogin = useCallback((onSuccess?: () => void) => {
     if (onSuccess) {
       setOnLoginSuccess(() => onSuccess);
     }
     setIsLoginOpen(true);
-  }, []);
-  
-  // Dev mode login - allows bypassing Supabase auth during development
-  const devModeLogin = useCallback(() => {
-    console.log('Dev mode login activated');
-    // Set a mock user
-    setUser({
-      id: 'dev-user-123',
-      email: 'dev@example.com',
-      name: 'Developer',
-      tier: 'premium',
-      searchesRemaining: 999
-    });
-    setIsDevMode(true);
-    
-    // Store dev mode in localStorage to persist through page reloads
-    localStorage.setItem('devModeActive', 'true');
-    
-    toast({
-      title: "DEV MODE ACTIVE",
-      description: "You're now using development mode authentication",
-      variant: "default",
-    });
-    
-    // Navigate to app after successful dev mode login
-    window.location.href = '/app';
   }, []);
   
   return (
@@ -427,9 +330,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signup, 
       logout,
       openLogin,
-      devModeLogin,
-      isDevMode,
-      toggleTier,
       refreshSubscriptionData
     }}>
       {children}

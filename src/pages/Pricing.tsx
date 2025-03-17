@@ -4,13 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Check, CreditCard, Zap } from 'lucide-react';
+import { Check, CreditCard } from 'lucide-react';
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
 
 const Pricing: React.FC = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, user, toggleTier, isDevMode } = useAuth();
+  const { isLoggedIn, user } = useAuth();
 
   const handleSubscribe = (tier: 'free' | 'premium') => {
     if (!isLoggedIn) {
@@ -22,17 +22,11 @@ const Pricing: React.FC = () => {
       return;
     }
 
-    // In development mode, we just toggle the tier
-    if (isDevMode) {
-      toggleTier();
-      return;
-    }
-
     // For production, this would integrate with Stripe
     if (tier === 'premium') {
       toast({
         title: "Coming Soon",
-        description: "Stripe payment integration will be available soon. For now, you can use the development mode to test premium features.",
+        description: "Payment integration will be available soon.",
       });
     } else {
       navigate('/app');
@@ -133,28 +127,13 @@ const Pricing: React.FC = () => {
             <Button 
               onClick={() => handleSubscribe('premium')} 
               className="w-full bg-canada-red hover:bg-canada-red/90 shadow"
-              disabled={isLoggedIn && user?.tier === 'premium' && !isDevMode}
+              disabled={isLoggedIn && user?.tier === 'premium'}
             >
               <CreditCard className="h-4 w-4 mr-2" />
-              {isLoggedIn && user?.tier === 'premium' ? (isDevMode ? 'Switch to Free Tier' : 'Current Plan') : 'Subscribe Now'}
+              {isLoggedIn && user?.tier === 'premium' ? 'Current Plan' : 'Subscribe Now'}
             </Button>
           </Card>
         </div>
-        
-        {/* Dev Mode Toggle */}
-        {isDevMode && (
-          <div className="mt-8 text-center">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => toggleTier()}
-              className="bg-black/5 border-gray-300"
-            >
-              <Zap className="h-4 w-4 mr-2 text-yellow-500" />
-              {user?.tier === 'premium' ? 'Switch to Free Tier' : 'Switch to Premium Tier'} (Dev Mode)
-            </Button>
-          </div>
-        )}
         
         <div className="mt-12 max-w-xl text-center">
           <h3 className="font-medium text-lg mb-2">Why Go Premium?</h3>
