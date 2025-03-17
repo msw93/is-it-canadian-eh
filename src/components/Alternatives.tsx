@@ -8,9 +8,10 @@ import { Alternative } from '@/services/openai';
 interface AlternativesProps {
   alternatives: Alternative[];
   isLoading: boolean;
+  isPremium?: boolean;
 }
 
-const Alternatives: React.FC<AlternativesProps> = ({ alternatives, isLoading }) => {
+const Alternatives: React.FC<AlternativesProps> = ({ alternatives, isLoading, isPremium }) => {
   if (isLoading) {
     return (
       <Card className="w-full p-6 animate-fade-in glass-card">

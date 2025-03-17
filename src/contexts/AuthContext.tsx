@@ -4,13 +4,14 @@ import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
+import { SubscriptionTier } from '@/services/openai';
 
 // User type definition with updated subscription information
 export type User = {
   id: string;
   email: string;
   name: string;
-  tier: 'free' | 'premium';
+  tier: SubscriptionTier;
   searchesRemaining: number;
   lastResetDate?: string;
 };
@@ -68,9 +69,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const subscriptionData = await fetchSubscriptionData(user.id);
       
       if (subscriptionData) {
+        const tier = subscriptionData.tier as SubscriptionTier;
         setUser({
           ...user,
-          tier: subscriptionData.tier,
+          tier,
           searchesRemaining: subscriptionData.searches_remaining,
           lastResetDate: subscriptionData.last_reset_date
         });
@@ -84,7 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const toggleTier = async () => {
     if (!user || !isDevMode) return;
     
-    const newTier = user.tier === 'free' ? 'premium' : 'free';
+    const newTier: SubscriptionTier = user.tier === 'free' ? 'premium' : 'free';
     const newSearchesRemaining = newTier === 'free' ? 10 : 999;
     
     try {
@@ -166,7 +168,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             id,
             email: email || 'user@example.com',
             name: email?.split('@')[0] || 'User',
-            tier: subscriptionData?.tier || 'free',
+            tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
             searchesRemaining: subscriptionData?.searches_remaining || 10,
             lastResetDate: subscriptionData?.last_reset_date
           });
@@ -192,7 +194,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           id,
           email: email || 'user@example.com',
           name: email?.split('@')[0] || 'User',
-          tier: subscriptionData?.tier || 'free',
+          tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
           searchesRemaining: subscriptionData?.searches_remaining || 10,
           lastResetDate: subscriptionData?.last_reset_date
         });

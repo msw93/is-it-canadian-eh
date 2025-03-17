@@ -24,11 +24,13 @@ export interface AnalysisResult {
   details?: AnalysisDetails;
 }
 
+export type SubscriptionTier = 'free' | 'premium';
+
 import { supabase } from '@/integrations/supabase/client';
 
 export const analyzeProduct = async (
   imageDataUrl: string, 
-  tier: 'free' | 'premium' = 'free'
+  tier: SubscriptionTier = 'free'
 ): Promise<{
   result: AnalysisResult;
   alternatives: Alternative[];
