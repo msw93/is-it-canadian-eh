@@ -1,4 +1,3 @@
-
 import React, { createContext, useState, useCallback, useEffect } from 'react';
 import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
@@ -15,6 +14,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [onLoginSuccess, setOnLoginSuccess] = useState<(() => void) | undefined>(undefined);
+  const [isAuthInitialized, setIsAuthInitialized] = useState(false);
   
   // Refresh the user's subscription data
   const refreshSubscriptionData = async () => {
@@ -51,6 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         if (error) {
           console.error('AuthProvider: Error checking session:', error);
+          setIsAuthInitialized(true);
           return;
         }
         
@@ -96,8 +97,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           console.log('AuthProvider: No session found, user remains null');
         }
+        setIsAuthInitialized(true);
       } catch (e) {
         console.error('AuthProvider: Unexpected error during session check:', e);
+        setIsAuthInitialized(true);
       }
     };
     
@@ -278,7 +281,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoginOpen(true);
   }, []);
   
-  console.log("AuthProvider: Rendering with isLoggedIn:", !!user);
+  console.log("AuthProvider: Rendering with isLoggedIn:", !!user, "isAuthInitialized:", isAuthInitialized);
   return (
     <AuthContext.Provider value={{ 
       isLoggedIn: !!user, 
@@ -287,7 +290,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signup, 
       logout,
       openLogin,
-      refreshSubscriptionData
+      refreshSubscriptionData,
+      isAuthInitialized
     }}>
       {children}
       <LoginDialog 

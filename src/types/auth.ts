@@ -1,21 +1,20 @@
 
-import { SubscriptionTier } from '@/services/openai';
-
-export type User = {
+export interface User {
   id: string;
   email: string;
   name: string;
-  tier: SubscriptionTier;
+  tier: 'free' | 'premium';
   searchesRemaining: number;
   lastResetDate?: string;
-};
+}
 
-export type AuthContextType = {
+export interface AuthContextType {
   isLoggedIn: boolean;
   user: User | null;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   openLogin: (onSuccess?: () => void) => void;
   refreshSubscriptionData: () => Promise<void>;
-};
+  isAuthInitialized: boolean;
+}

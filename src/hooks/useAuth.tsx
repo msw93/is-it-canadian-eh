@@ -10,7 +10,7 @@ export const useAuth = () => {
     console.error("useAuth: Hook used outside of AuthProvider!");
     throw new Error("useAuth must be used within an AuthProvider");
   }
-  console.log("useAuth: Returning auth context, isLoggedIn:", context.isLoggedIn);
+  console.log("useAuth: Returning auth context, isLoggedIn:", context.isLoggedIn, "isAuthInitialized:", context.isAuthInitialized);
   return context as AuthContextType;
 };
 

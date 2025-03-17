@@ -26,15 +26,16 @@ const SignIn: React.FC = () => {
     },
   });
 
-  // Effect to redirect if already logged in
+  // Effect to redirect if already logged in - force immediate redirect
   useEffect(() => {
-    console.log(`SignIn: useEffect triggered - isLoggedIn: ${isLoggedIn}, isLoading: ${isLoading}`);
+    console.log(`SignIn: useEffect triggered - isLoggedIn: ${isLoggedIn}`);
     
     if (isLoggedIn) {
       console.log(`SignIn: User is logged in, navigating to ${from}`);
-      navigate(from, { replace: true });
+      // Use a direct window.location to ensure full page refresh if needed
+      window.location.href = from;
     }
-  }, [isLoggedIn, navigate, from]);
+  }, [isLoggedIn, from]);
 
   const onSubmit = async (data: { email: string; password: string }) => {
     console.log(`SignIn: onSubmit called with email: ${data.email}`);
@@ -56,8 +57,9 @@ const SignIn: React.FC = () => {
         description: "Welcome back!",
       });
       
-      console.log("SignIn: Waiting for auth state update before navigation");
-      // The navigation will be handled by the useEffect above once isLoggedIn becomes true
+      // Force navigation after successful login
+      console.log(`SignIn: Forcing navigation to ${from}`);
+      window.location.href = from;
       
     } catch (error: any) {
       console.error("SignIn: Login error:", error);
@@ -66,8 +68,6 @@ const SignIn: React.FC = () => {
         description: error.message || "There was a problem signing in to your account.",
         variant: "destructive",
       });
-    } finally {
-      console.log("SignIn: Setting isLoading to false");
       setIsLoading(false);
     }
   };
