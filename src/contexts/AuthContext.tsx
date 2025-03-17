@@ -1,29 +1,10 @@
+
 import React, { createContext, useState, useCallback, useEffect } from 'react';
 import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
 import { supabase } from '@/integrations/supabase/client';
-import { SubscriptionTier } from '@/services/openai';
-
-// User type definition with updated subscription information
-export type User = {
-  id: string;
-  email: string;
-  name: string;
-  tier: SubscriptionTier;
-  searchesRemaining: number;
-  lastResetDate?: string;
-};
-
-// Auth context type definition
-export type AuthContextType = {
-  isLoggedIn: boolean;
-  user: User | null;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
-  openLogin: (onSuccess?: () => void) => void;
-  refreshSubscriptionData: () => Promise<void>;
-};
+import { AuthContextType, User } from '@/types/auth';
+import { fetchSubscriptionData, ensureSubscriptionExists, updateUserWithSubscription } from '@/services/subscription';
 
 // Create the context
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,68 +15,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [onLoginSuccess, setOnLoginSuccess] = useState<(() => void) | undefined>(undefined);
-  
-  // Fetch subscription data for a user
-  const fetchSubscriptionData = async (userId: string) => {
-    console.log('AuthProvider: fetchSubscriptionData called for user:', userId);
-    try {
-      const { data, error } = await supabase
-        .from('user_subscriptions')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle();
-      
-      if (error) {
-        console.error('AuthProvider: Error fetching subscription data:', error);
-        return null;
-      }
-      
-      console.log('AuthProvider: Subscription data found:', data);
-      return data;
-    } catch (error) {
-      console.error('AuthProvider: Unexpected error fetching subscription data:', error);
-      return null;
-    }
-  };
-  
-  // Create default subscription if none exists
-  const ensureSubscriptionExists = async (userId: string) => {
-    console.log('AuthProvider: ensureSubscriptionExists called for user:', userId);
-    try {
-      // Check if subscription exists
-      const { data, error } = await supabase
-        .from('user_subscriptions')
-        .select('id')
-        .eq('user_id', userId);
-        
-      if (error) {
-        console.error('AuthProvider: Error checking subscription:', error);
-        return;
-      }
-      
-      // If no subscription found, create default one
-      if (!data || data.length === 0) {
-        console.log('AuthProvider: Creating default subscription for user:', userId);
-        const { error: insertError } = await supabase
-          .from('user_subscriptions')
-          .insert({
-            user_id: userId,
-            tier: 'free',
-            searches_remaining: 10
-          });
-          
-        if (insertError) {
-          console.error('AuthProvider: Error creating subscription:', insertError);
-        } else {
-          console.log('AuthProvider: Default subscription created successfully');
-        }
-      } else {
-        console.log('AuthProvider: Subscription already exists for user');
-      }
-    } catch (error) {
-      console.error('AuthProvider: Error in ensureSubscriptionExists:', error);
-    }
-  };
   
   // Refresh the user's subscription data
   const refreshSubscriptionData = async () => {
@@ -113,14 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const subscriptionData = await fetchSubscriptionData(user.id);
       
       if (subscriptionData) {
-        const tier = subscriptionData.tier as SubscriptionTier;
-        console.log('AuthProvider: Updating user with subscription data, tier:', tier, 'searches:', subscriptionData.searches_remaining);
-        setUser({
-          ...user,
-          tier,
-          searchesRemaining: subscriptionData.searches_remaining,
-          lastResetDate: subscriptionData.last_reset_date
-        });
+        setUser(updateUserWithSubscription(user, subscriptionData));
       } else {
         console.log('AuthProvider: No subscription data found during refresh');
       }
@@ -163,7 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               id,
               email: email || 'user@example.com',
               name: email?.split('@')[0] || 'User',
-              tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
+              tier: (subscriptionData?.tier as any) || 'free',
               searchesRemaining: subscriptionData?.searches_remaining || 10,
               lastResetDate: subscriptionData?.last_reset_date
             });
@@ -214,7 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             id,
             email: email || 'user@example.com',
             name: email?.split('@')[0] || 'User',
-            tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
+            tier: (subscriptionData?.tier as any) || 'free',
             searchesRemaining: subscriptionData?.searches_remaining || 10,
             lastResetDate: subscriptionData?.last_reset_date
           });
@@ -259,6 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [onLoginSuccess]);
   
+  // Now let's add the auth methods
   const login = async (email: string, password: string) => {
     console.log('AuthProvider: login method called with email:', email);
     try {
