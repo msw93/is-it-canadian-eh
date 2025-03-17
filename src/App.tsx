@@ -7,12 +7,10 @@ import NotFound from './pages/NotFound';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Pricing from './pages/Pricing';
-import CameraDebug from './pages/CameraDebug';
 import History from './pages/History';
 import { AuthProvider } from './contexts/AuthContext';
 import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import SimpleWebcam from './pages/SimpleWebcam';
 import AppVersion from './components/AppVersion';
 import Landing from './pages/Landing';
 import Index from './pages/Index';
@@ -40,8 +38,6 @@ function App() {
             <Route path="/sign-up" element={<SignUp />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/history" element={<History />} />
-            <Route path="/camera-debug" element={<CameraDebug />} />
-            <Route path="/simple-webcam" element={<SimpleWebcam />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Router>

@@ -43,6 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Fetch subscription data for a user
   const fetchSubscriptionData = async (userId: string) => {
     try {
+      console.log('Fetching subscription data for user:', userId);
       const { data, error } = await supabase
         .from('user_subscriptions')
         .select('*')
@@ -54,6 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return null;
       }
       
+      console.log('Subscription data found:', data);
       return data;
     } catch (error) {
       console.error('Unexpected error fetching subscription data:', error);
@@ -65,6 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const ensureSubscriptionExists = async (userId: string) => {
     try {
       // Check if subscription exists
+      console.log('Checking if subscription exists for user:', userId);
       const { data, error } = await supabase
         .from('user_subscriptions')
         .select('id')
@@ -88,7 +91,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           
         if (insertError) {
           console.error('Error creating subscription:', insertError);
+        } else {
+          console.log('Default subscription created successfully');
         }
+      } else {
+        console.log('Subscription already exists for user');
       }
     } catch (error) {
       console.error('Error in ensureSubscriptionExists:', error);
@@ -100,6 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user) return;
     
     try {
+      console.log('Refreshing subscription data for user:', user.id);
       // First ensure subscription exists
       await ensureSubscriptionExists(user.id);
       
@@ -114,6 +122,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           searchesRemaining: subscriptionData.searches_remaining,
           lastResetDate: subscriptionData.last_reset_date
         });
+        console.log('User subscription data updated:', tier, subscriptionData.searches_remaining);
       }
     } catch (error) {
       console.error('Error refreshing subscription data:', error);
@@ -199,20 +208,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsDevMode(true);
           }
           
-          // Ensure subscription exists
-          await ensureSubscriptionExists(id);
-          
-          // Fetch subscription data
-          const subscriptionData = await fetchSubscriptionData(id);
-          
-          setUser({
-            id,
-            email: email || 'user@example.com',
-            name: email?.split('@')[0] || 'User',
-            tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
-            searchesRemaining: subscriptionData?.searches_remaining || 10,
-            lastResetDate: subscriptionData?.last_reset_date
-          });
+          try {
+            // Ensure subscription exists
+            await ensureSubscriptionExists(id);
+            
+            // Fetch subscription data
+            const subscriptionData = await fetchSubscriptionData(id);
+            
+            setUser({
+              id,
+              email: email || 'user@example.com',
+              name: email?.split('@')[0] || 'User',
+              tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
+              searchesRemaining: subscriptionData?.searches_remaining || 10,
+              lastResetDate: subscriptionData?.last_reset_date
+            });
+          } catch (subError) {
+            console.error('Error setting up user subscription:', subError);
+            // Still set the user even if subscription setup fails
+            setUser({
+              id,
+              email: email || 'user@example.com',
+              name: email?.split('@')[0] || 'User',
+              tier: 'free',
+              searchesRemaining: 10
+            });
+          }
         }
       } catch (e) {
         console.error('Unexpected error during session check:', e);
@@ -228,20 +249,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (event === 'SIGNED_IN' && session) {
         const { id, email } = session.user;
         
-        // Ensure subscription exists
-        await ensureSubscriptionExists(id);
-        
-        // Fetch subscription data
-        const subscriptionData = await fetchSubscriptionData(id);
-        
-        setUser({
-          id,
-          email: email || 'user@example.com',
-          name: email?.split('@')[0] || 'User',
-          tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
-          searchesRemaining: subscriptionData?.searches_remaining || 10,
-          lastResetDate: subscriptionData?.last_reset_date
-        });
+        try {
+          // Ensure subscription exists
+          await ensureSubscriptionExists(id);
+          
+          // Fetch subscription data
+          const subscriptionData = await fetchSubscriptionData(id);
+          
+          setUser({
+            id,
+            email: email || 'user@example.com',
+            name: email?.split('@')[0] || 'User',
+            tier: (subscriptionData?.tier as SubscriptionTier) || 'free',
+            searchesRemaining: subscriptionData?.searches_remaining || 10,
+            lastResetDate: subscriptionData?.last_reset_date
+          });
+          
+          // Navigate to app after successful login
+          window.location.href = '/app';
+        } catch (subError) {
+          console.error('Error setting up user subscription after sign-in:', subError);
+          // Still set the user even if subscription setup fails
+          setUser({
+            id,
+            email: email || 'user@example.com',
+            name: email?.split('@')[0] || 'User',
+            tier: 'free',
+            searchesRemaining: 10
+          });
+          // Navigate to app after successful login
+          window.location.href = '/app';
+        }
       }
       if (event === 'SIGNED_OUT') {
         setUser(null);
@@ -258,6 +296,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   
   const login = async (email: string, password: string) => {
     try {
+      console.log('Attempting to login with email:', email);
       // Attempt to sign in with Supabase
       const { error } = await supabase.auth.signInWithPassword({
         email,
@@ -266,6 +305,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (error) throw error;
       
+      console.log('Login successful');
       // Note: User will be set by the auth listener
       
       toast({
@@ -286,11 +326,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: error.message || "Invalid email or password",
         variant: "destructive",
       });
+      throw error; // Re-throw so the SignIn component can handle it
     }
   };
   
   const signup = async (email: string, password: string, name: string) => {
     try {
+      console.log('Attempting to signup with email:', email);
       // Sign up with Supabase
       const { error } = await supabase.auth.signUp({
         email,
@@ -303,6 +345,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       
       if (error) throw error;
+      
+      console.log('Signup successful');
       
       toast({
         title: "Account created",
@@ -322,6 +366,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: error.message || "Could not create your account",
         variant: "destructive",
       });
+      throw error; // Re-throw so the SignUp component can handle it
     }
   };
   
@@ -369,6 +414,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       description: "You're now using development mode authentication",
       variant: "default",
     });
+    
+    // Navigate to app after successful dev mode login
+    window.location.href = '/app';
   }, []);
   
   return (

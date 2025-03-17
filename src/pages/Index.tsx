@@ -2,7 +2,6 @@
 import React from 'react';
 import Header from '@/components/Header';
 import ProductAnalyzer from '@/components/ProductAnalyzer';
-import GptDebug from '@/components/GptDebug';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,17 +54,6 @@ const Index = () => {
               This app uses AI to analyze product images and identify Canadian-made products.
               Results are for demonstration purposes only and may not be 100% accurate.
             </p>
-            <div className="flex gap-2">
-              <GptDebug />
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => navigate('/camera-debug')}
-                className="text-xs text-gray-500 hover:text-gray-700"
-              >
-                Camera Debug
-              </Button>
-            </div>
           </div>
         </div>
       </main>

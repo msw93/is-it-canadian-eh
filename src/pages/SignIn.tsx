@@ -1,16 +1,17 @@
 
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { toast } from "@/components/ui/use-toast";
+import { useAuth } from '@/hooks/useAuth';
 
 const SignIn: React.FC = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
   
   const form = useForm({
     defaultValues: {
@@ -23,27 +24,15 @@ const SignIn: React.FC = () => {
     setIsLoading(true);
     
     try {
-      // Sign in with Supabase
-      const { error } = await supabase.auth.signInWithPassword({
-        email: data.email,
-        password: data.password,
-      });
-      
-      if (error) throw error;
-      
-      toast({
-        title: "Signed in successfully",
-        description: "Welcome back!",
-      });
-      
-      navigate('/app');
+      await login(data.email, data.password);
+      // Navigation will be handled by the AuthContext after successful login
     } catch (error: any) {
+      console.error("Login error in SignIn component:", error);
       toast({
         title: "Error signing in",
         description: error.message || "There was a problem signing in to your account.",
         variant: "destructive",
       });
-    } finally {
       setIsLoading(false);
     }
   };
