@@ -26,19 +26,23 @@ const queryClient = new QueryClient({
 
 // Protected route component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  console.log("ProtectedRoute: Component rendering");
   const { isLoggedIn } = useAuth();
   const location = useLocation();
   
+  console.log("ProtectedRoute: Checking auth - isLoggedIn:", isLoggedIn);
+  
   if (!isLoggedIn) {
-    console.log('User not logged in, redirecting to /sign-in');
+    console.log('ProtectedRoute: User not logged in, redirecting to /sign-in');
     return <Navigate to="/sign-in" state={{ from: location }} replace />;
   }
   
+  console.log('ProtectedRoute: User is logged in, rendering children');
   return <>{children}</>;
 };
 
 function App() {
-  console.log("App component rendered - initializing routes");
+  console.log("App: Component rendering - initializing routes");
   
   return (
     <QueryClientProvider client={queryClient}>

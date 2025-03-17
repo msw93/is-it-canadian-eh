@@ -4,13 +4,20 @@ import { useAuth } from '@/hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 
 const Header = () => {
-  const { isLoggedIn, openLogin, logout } = useAuth();
+  console.log("Header: Component rendering");
+  const { isLoggedIn, logout } = useAuth();
   const navigate = useNavigate();
 
+  console.log("Header: Current auth state - isLoggedIn:", isLoggedIn);
+
   const handleLogin = () => {
-    console.log("Header: handleLogin called");
-    // Simple approach - navigate to sign-in page instead of modal
+    console.log("Header: handleLogin called, navigating to sign-in");
     navigate('/sign-in');
+  };
+
+  const handleLogout = () => {
+    console.log("Header: handleLogout called");
+    logout();
   };
 
   return (
@@ -23,7 +30,7 @@ const Header = () => {
 
         <div className="flex items-center gap-2">
           {isLoggedIn ? (
-            <Button variant="ghost" size="sm" onClick={logout}>
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
               Logout
             </Button>
           ) : (

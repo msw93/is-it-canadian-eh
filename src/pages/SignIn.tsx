@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
 
 const SignIn: React.FC = () => {
+  console.log("SignIn: Component rendering");
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const { login, isLoggedIn } = useAuth();
@@ -22,41 +23,51 @@ const SignIn: React.FC = () => {
 
   // Effect to redirect if already logged in
   useEffect(() => {
-    console.log("SignIn: Authentication check - isLoggedIn:", isLoggedIn);
+    console.log("SignIn: useEffect triggered, isLoggedIn:", isLoggedIn);
     if (isLoggedIn) {
-      console.log("User is already logged in, redirecting to /app");
+      console.log("SignIn: User is already logged in, redirecting to /app");
       // Use replace to avoid history stack issues
       navigate('/app', { replace: true });
     }
   }, [isLoggedIn, navigate]);
 
   const onSubmit = async (data: { email: string; password: string }) => {
-    if (isLoading) return;
+    console.log("SignIn: onSubmit called with email:", data.email);
+    if (isLoading) {
+      console.log("SignIn: Submission blocked - already loading");
+      return;
+    }
+    
     setIsLoading(true);
+    console.log("SignIn: Setting isLoading to true");
     
     try {
-      console.log("SignIn: Attempting to sign in...");
+      console.log("SignIn: Attempting to call login method");
       await login(data.email, data.password);
       
+      console.log("SignIn: Login method completed successfully");
       toast({
         title: "Login successful",
         description: "Welcome back!",
       });
       
-      console.log("SignIn: Login successful, waiting for auth state update before navigation");
-      // Wait for auth state to update before navigating
+      console.log("SignIn: Waiting for auth state update before navigation");
       // The navigation will be handled by the useEffect above once isLoggedIn becomes true
+      
     } catch (error: any) {
-      console.error("Login error in SignIn component:", error);
+      console.error("SignIn: Login error:", error);
       toast({
         title: "Error signing in",
         description: error.message || "There was a problem signing in to your account.",
         variant: "destructive",
       });
-      setIsLoading(false); // Only reset loading on error
+    } finally {
+      console.log("SignIn: Setting isLoading to false");
+      setIsLoading(false);
     }
   };
 
+  console.log("SignIn: Rendering component, isLoading:", isLoading, "isLoggedIn:", isLoggedIn);
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light relative">
       <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>

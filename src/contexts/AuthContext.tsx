@@ -1,4 +1,3 @@
-
 import React, { createContext, useState, useCallback, useEffect } from 'react';
 import { toast } from "@/components/ui/use-toast";
 import LoginDialog from '@/components/auth/LoginDialog';
@@ -31,14 +30,15 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 // Auth provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  console.log("AuthProvider: Component rendering");
   const [user, setUser] = useState<User | null>(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [onLoginSuccess, setOnLoginSuccess] = useState<(() => void) | undefined>(undefined);
   
   // Fetch subscription data for a user
   const fetchSubscriptionData = async (userId: string) => {
+    console.log('AuthProvider: fetchSubscriptionData called for user:', userId);
     try {
-      console.log('Fetching subscription data for user:', userId);
       const { data, error } = await supabase
         .from('user_subscriptions')
         .select('*')
@@ -46,36 +46,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .maybeSingle();
       
       if (error) {
-        console.error('Error fetching subscription data:', error);
+        console.error('AuthProvider: Error fetching subscription data:', error);
         return null;
       }
       
-      console.log('Subscription data found:', data);
+      console.log('AuthProvider: Subscription data found:', data);
       return data;
     } catch (error) {
-      console.error('Unexpected error fetching subscription data:', error);
+      console.error('AuthProvider: Unexpected error fetching subscription data:', error);
       return null;
     }
   };
   
   // Create default subscription if none exists
   const ensureSubscriptionExists = async (userId: string) => {
+    console.log('AuthProvider: ensureSubscriptionExists called for user:', userId);
     try {
       // Check if subscription exists
-      console.log('Checking if subscription exists for user:', userId);
       const { data, error } = await supabase
         .from('user_subscriptions')
         .select('id')
         .eq('user_id', userId);
         
       if (error) {
-        console.error('Error checking subscription:', error);
+        console.error('AuthProvider: Error checking subscription:', error);
         return;
       }
       
       // If no subscription found, create default one
       if (!data || data.length === 0) {
-        console.log('Creating default subscription for user:', userId);
+        console.log('AuthProvider: Creating default subscription for user:', userId);
         const { error: insertError } = await supabase
           .from('user_subscriptions')
           .insert({
@@ -85,24 +85,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
           
         if (insertError) {
-          console.error('Error creating subscription:', insertError);
+          console.error('AuthProvider: Error creating subscription:', insertError);
         } else {
-          console.log('Default subscription created successfully');
+          console.log('AuthProvider: Default subscription created successfully');
         }
       } else {
-        console.log('Subscription already exists for user');
+        console.log('AuthProvider: Subscription already exists for user');
       }
     } catch (error) {
-      console.error('Error in ensureSubscriptionExists:', error);
+      console.error('AuthProvider: Error in ensureSubscriptionExists:', error);
     }
   };
   
   // Refresh the user's subscription data
   const refreshSubscriptionData = async () => {
-    if (!user) return;
+    console.log('AuthProvider: refreshSubscriptionData called, user:', user?.id);
+    if (!user) {
+      console.log('AuthProvider: No user, skipping refreshSubscriptionData');
+      return;
+    }
     
     try {
-      console.log('Refreshing subscription data for user:', user.id);
       // First ensure subscription exists
       await ensureSubscriptionExists(user.id);
       
@@ -111,44 +114,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (subscriptionData) {
         const tier = subscriptionData.tier as SubscriptionTier;
+        console.log('AuthProvider: Updating user with subscription data, tier:', tier, 'searches:', subscriptionData.searches_remaining);
         setUser({
           ...user,
           tier,
           searchesRemaining: subscriptionData.searches_remaining,
           lastResetDate: subscriptionData.last_reset_date
         });
-        console.log('User subscription data updated:', tier, subscriptionData.searches_remaining);
+      } else {
+        console.log('AuthProvider: No subscription data found during refresh');
       }
     } catch (error) {
-      console.error('Error refreshing subscription data:', error);
+      console.error('AuthProvider: Error refreshing subscription data:', error);
     }
   };
   
   // Check for existing session on load
   useEffect(() => {
+    console.log('AuthProvider: Initial useEffect called to check session');
     const checkSession = async () => {
       try {
-        console.log('Checking auth session...');
+        console.log('AuthProvider: Checking auth session...');
         const { data, error } = await supabase.auth.getSession();
         
         if (error) {
-          console.error('Error checking session:', error);
+          console.error('AuthProvider: Error checking session:', error);
           return;
         }
         
-        console.log('Session data:', data.session ? 'Found' : 'Not found');
+        console.log('AuthProvider: Session data:', data.session ? 'Found' : 'Not found');
         
         if (data.session) {
           // Get user from Supabase session
           const { id, email } = data.session.user;
+          console.log('AuthProvider: Session found for user:', id);
           
           try {
             // Ensure subscription exists
+            console.log('AuthProvider: Ensuring subscription exists for session user');
             await ensureSubscriptionExists(id);
             
             // Fetch subscription data
+            console.log('AuthProvider: Fetching subscription data for session user');
             const subscriptionData = await fetchSubscriptionData(id);
             
+            console.log('AuthProvider: Setting user from session with subscription data');
             setUser({
               id,
               email: email || 'user@example.com',
@@ -158,10 +168,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               lastResetDate: subscriptionData?.last_reset_date
             });
             
-            console.log('User session restored from Supabase:', id);
+            console.log('AuthProvider: User session restored from Supabase:', id);
           } catch (subError) {
-            console.error('Error setting up user subscription:', subError);
+            console.error('AuthProvider: Error setting up user subscription:', subError);
             // Still set the user even if subscription setup fails
+            console.log('AuthProvider: Setting user from session without subscription data due to error');
             setUser({
               id,
               email: email || 'user@example.com',
@@ -170,28 +181,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               searchesRemaining: 10
             });
           }
+        } else {
+          console.log('AuthProvider: No session found, user remains null');
         }
       } catch (e) {
-        console.error('Unexpected error during session check:', e);
+        console.error('AuthProvider: Unexpected error during session check:', e);
       }
     };
     
     checkSession();
     
     // Listen for auth changes
+    console.log('AuthProvider: Setting up auth state change listener');
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('Auth state changed:', event);
+      console.log('AuthProvider: Auth state changed:', event, 'Session:', session ? 'exists' : 'null');
       
       if (event === 'SIGNED_IN' && session) {
         const { id, email } = session.user;
+        console.log('AuthProvider: User signed in:', id);
         
         try {
           // Ensure subscription exists
+          console.log('AuthProvider: Ensuring subscription exists after sign-in');
           await ensureSubscriptionExists(id);
           
           // Fetch subscription data
+          console.log('AuthProvider: Fetching subscription data after sign-in');
           const subscriptionData = await fetchSubscriptionData(id);
           
+          console.log('AuthProvider: Setting user after sign-in with subscription data');
           setUser({
             id,
             email: email || 'user@example.com',
@@ -201,17 +219,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             lastResetDate: subscriptionData?.last_reset_date
           });
           
-          console.log('User signed in, state updated:', id);
+          console.log('AuthProvider: User state updated after sign-in:', id);
           
           // Execute callback if provided
           if (onLoginSuccess) {
-            console.log('Executing onLoginSuccess callback');
+            console.log('AuthProvider: Executing onLoginSuccess callback after sign-in');
             onLoginSuccess();
             setOnLoginSuccess(undefined);
           }
         } catch (subError) {
-          console.error('Error setting up user subscription after sign-in:', subError);
+          console.error('AuthProvider: Error setting up user subscription after sign-in:', subError);
           // Still set the user even if subscription setup fails
+          console.log('AuthProvider: Setting user after sign-in without subscription data due to error');
           setUser({
             id,
             email: email || 'user@example.com',
@@ -222,35 +241,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           
           // Execute callback if provided
           if (onLoginSuccess) {
-            console.log('Executing onLoginSuccess callback despite subscription error');
+            console.log('AuthProvider: Executing onLoginSuccess callback despite subscription error');
             onLoginSuccess();
             setOnLoginSuccess(undefined);
           }
         }
       }
       if (event === 'SIGNED_OUT') {
-        console.log('User signed out, clearing state');
+        console.log('AuthProvider: User signed out, clearing state');
         setUser(null);
       }
     });
     
     return () => {
+      console.log('AuthProvider: Cleaning up auth state change listener');
       authListener.subscription.unsubscribe();
     };
   }, [onLoginSuccess]);
   
   const login = async (email: string, password: string) => {
+    console.log('AuthProvider: login method called with email:', email);
     try {
-      console.log('Attempting to login with email:', email);
       // Attempt to sign in with Supabase
-      const { error } = await supabase.auth.signInWithPassword({
+      console.log('AuthProvider: Calling supabase.auth.signInWithPassword');
+      const { error, data } = await supabase.auth.signInWithPassword({
         email,
         password
       });
       
-      if (error) throw error;
+      console.log('AuthProvider: signInWithPassword returned. Error:', error ? 'Yes' : 'No', 'Data:', data ? 'Yes' : 'No');
       
-      console.log('Login successful');
+      if (error) {
+        console.error('AuthProvider: Login error:', error);
+        throw error;
+      }
+      
+      console.log('AuthProvider: Login successful, session established');
       // Note: User will be set by the auth listener
       
       toast({
@@ -261,12 +287,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoginOpen(false);
       
       if (onLoginSuccess) {
-        console.log('Executing onLoginSuccess callback from login function');
+        console.log('AuthProvider: Executing onLoginSuccess callback from login function');
         onLoginSuccess();
         setOnLoginSuccess(undefined);
       }
     } catch (error: any) {
-      console.error("Login error:", error);
+      console.error("AuthProvider: Login error:", error);
       toast({
         title: "Login failed",
         description: error.message || "Invalid email or password",
@@ -339,6 +365,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoginOpen(true);
   }, []);
   
+  console.log("AuthProvider: Rendering with isLoggedIn:", !!user);
   return (
     <AuthContext.Provider value={{ 
       isLoggedIn: !!user, 
