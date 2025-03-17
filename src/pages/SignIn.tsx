@@ -7,13 +7,14 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
+import AuthDebug from '@/components/AuthDebug';
 
 const SignIn: React.FC = () => {
   console.log("SignIn: Component rendering");
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
-  const { login, isLoggedIn } = useAuth();
+  const { login, isLoggedIn, isAuthInitialized } = useAuth();
   
   // Get the intended destination from location state, or default to '/app'
   const from = location.state?.from?.pathname || '/app';
@@ -26,16 +27,16 @@ const SignIn: React.FC = () => {
     },
   });
 
-  // Effect to redirect if already logged in - force immediate redirect
+  // Effect to redirect if already logged in
   useEffect(() => {
-    console.log(`SignIn: useEffect triggered - isLoggedIn: ${isLoggedIn}`);
+    console.log(`SignIn: useEffect triggered - isLoggedIn: ${isLoggedIn}, isAuthInitialized: ${isAuthInitialized}`);
     
-    if (isLoggedIn) {
-      console.log(`SignIn: User is logged in, navigating to ${from}`);
-      // Use a direct window.location to ensure full page refresh if needed
-      window.location.href = from;
+    // Only redirect if auth is initialized and user is logged in
+    if (isAuthInitialized && isLoggedIn) {
+      console.log(`SignIn: User is logged in and auth is initialized, navigating to ${from}`);
+      navigate(from, { replace: true });
     }
-  }, [isLoggedIn, from]);
+  }, [isLoggedIn, isAuthInitialized, navigate, from]);
 
   const onSubmit = async (data: { email: string; password: string }) => {
     console.log(`SignIn: onSubmit called with email: ${data.email}`);
@@ -57,10 +58,7 @@ const SignIn: React.FC = () => {
         description: "Welcome back!",
       });
       
-      // Force navigation after successful login
-      console.log(`SignIn: Forcing navigation to ${from}`);
-      window.location.href = from;
-      
+      // The navigation will be handled by the useEffect above once isLoggedIn becomes true
     } catch (error: any) {
       console.error("SignIn: Login error:", error);
       toast({
@@ -68,11 +66,30 @@ const SignIn: React.FC = () => {
         description: error.message || "There was a problem signing in to your account.",
         variant: "destructive",
       });
+    } finally {
       setIsLoading(false);
+      console.log("SignIn: Setting isLoading to false");
     }
   };
 
-  console.log(`SignIn: Rendering component, isLoading: ${isLoading}, isLoggedIn: ${isLoggedIn}`);
+  console.log(`SignIn: Rendering component, isLoading: ${isLoading}, isLoggedIn: ${isLoggedIn}, isAuthInitialized: ${isAuthInitialized}`);
+  
+  // Show loading state if auth is still initializing
+  if (!isAuthInitialized) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light">
+        <div className="w-full max-w-md p-6 rounded-lg bg-white/90 backdrop-blur-sm shadow-lg">
+          <div className="text-center">
+            <h1 className="text-2xl font-semibold text-canada-red">Loading...</h1>
+            <p className="text-gray-600">Checking authentication status</p>
+          </div>
+          
+          <AuthDebug />
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light relative">
       <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>
@@ -134,6 +151,9 @@ const SignIn: React.FC = () => {
             ← Back to home
           </button>
         </div>
+        
+        {/* Add auth debug panel for development */}
+        <AuthDebug />
       </div>
     </div>
   );

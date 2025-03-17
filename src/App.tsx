@@ -27,10 +27,22 @@ const queryClient = new QueryClient({
 // Protected route component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   console.log("ProtectedRoute: Component rendering");
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, isAuthInitialized } = useAuth();
   const location = useLocation();
   
-  console.log("ProtectedRoute: Checking auth - isLoggedIn:", isLoggedIn);
+  console.log("ProtectedRoute: Checking auth - isLoggedIn:", isLoggedIn, "isAuthInitialized:", isAuthInitialized);
+  
+  // Show loading state while auth is initializing
+  if (!isAuthInitialized) {
+    console.log('ProtectedRoute: Auth not initialized yet, showing loading state');
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-500 mb-2">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
   
   if (!isLoggedIn) {
     console.log('ProtectedRoute: User not logged in, redirecting to /sign-in');
