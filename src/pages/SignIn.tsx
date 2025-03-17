@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 const SignIn: React.FC = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, isLoggedIn } = useAuth();
   
   const form = useForm({
     defaultValues: {
@@ -20,12 +20,25 @@ const SignIn: React.FC = () => {
     },
   });
 
+  // Effect to redirect if already logged in
+  useEffect(() => {
+    if (isLoggedIn) {
+      console.log("User is already logged in, redirecting to /app");
+      navigate('/app');
+    }
+  }, [isLoggedIn, navigate]);
+
   const onSubmit = async (data: { email: string; password: string }) => {
+    if (isLoading) return;
     setIsLoading(true);
     
     try {
+      console.log("Attempting to sign in...");
       await login(data.email, data.password);
-      // Navigation will be handled by the AuthContext after successful login
+      
+      // Force navigation to app after successful login instead of relying on auth state change
+      console.log("Login successful, manually navigating to /app");
+      navigate('/app');
     } catch (error: any) {
       console.error("Login error in SignIn component:", error);
       toast({
@@ -33,6 +46,7 @@ const SignIn: React.FC = () => {
         description: error.message || "There was a problem signing in to your account.",
         variant: "destructive",
       });
+    } finally {
       setIsLoading(false);
     }
   };
