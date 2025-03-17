@@ -9,13 +9,184 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      alternative_products: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          location: string | null
+          name: string
+          price: number | null
+          recommended: boolean | null
+          search_id: string
+          website: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          location?: string | null
+          name: string
+          price?: number | null
+          recommended?: boolean | null
+          search_id: string
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          location?: string | null
+          name?: string
+          price?: number | null
+          recommended?: boolean | null
+          search_id?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alternative_products_search_id_fkey"
+            columns: ["search_id"]
+            isOneToOne: false
+            referencedRelation: "product_searches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_subscriptions: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          subscribed: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          subscribed?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          subscribed?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      product_images: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string
+          search_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url: string
+          search_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string
+          search_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_images_search_id_fkey"
+            columns: ["search_id"]
+            isOneToOne: false
+            referencedRelation: "product_searches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_searches: {
+        Row: {
+          company_details: string | null
+          company_name: string | null
+          confidence: number | null
+          created_at: string
+          id: string
+          is_canadian: boolean
+          notes: string | null
+          origin: string | null
+          product_name: string
+          user_id: string
+        }
+        Insert: {
+          company_details?: string | null
+          company_name?: string | null
+          confidence?: number | null
+          created_at?: string
+          id?: string
+          is_canadian?: boolean
+          notes?: string | null
+          origin?: string | null
+          product_name: string
+          user_id: string
+        }
+        Update: {
+          company_details?: string | null
+          company_name?: string | null
+          confidence?: number | null
+          created_at?: string
+          id?: string
+          is_canadian?: boolean
+          notes?: string | null
+          origin?: string | null
+          product_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_subscriptions: {
+        Row: {
+          created_at: string
+          id: string
+          last_reset_date: string
+          searches_remaining: number
+          tier: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_reset_date?: string
+          searches_remaining?: number
+          tier?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_reset_date?: string
+          searches_remaining?: number
+          tier?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reset_free_tier_searches: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

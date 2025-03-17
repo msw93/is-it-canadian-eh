@@ -97,6 +97,12 @@ let latestDebugInfo = {
   timestamp: new Date().toISOString()
 };
 
+// The analyze-product function will store its latest debug info in a global variable
+// that we can access here. In a production environment, this would use a shared database.
+declare global {
+  var analyzeProductLatestDebugInfo: any;
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -106,11 +112,15 @@ serve(async (req) => {
   try {
     console.log("Fetching GPT debug information...");
     
-    // In a production environment, we would fetch real data from a database
-    // For now, we're using the mock data
+    // Try to access the latest debug info from the analyze-product function
+    // Note: This only works if both functions are running in the same instance
+    // In a production environment, you would fetch from a database
+    
+    // Get the debug info or use our fallback
+    const debugInfo = globalThis.analyzeProductLatestDebugInfo || latestDebugInfo;
     
     console.log("Returning debug info to frontend");
-    return new Response(JSON.stringify(latestDebugInfo), {
+    return new Response(JSON.stringify(debugInfo), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   } catch (error) {

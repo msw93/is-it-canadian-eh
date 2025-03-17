@@ -17,19 +17,21 @@ serve(async (req) => {
   }
 
   try {
-    const { imageDataUrl } = await req.json();
+    const { imageDataUrl, tier = 'free' } = await req.json();
+    const isPremium = tier === 'premium';
     
     if (!imageDataUrl) {
       throw new Error('No image data provided');
     }
 
-    console.log("Analyzing product from image data...");
+    console.log("Analyzing product from image...");
+    console.log("User tier:", tier);
     console.log("Request timestamp:", new Date().toISOString());
     
     // Extract image content from data URL
     const base64Data = imageDataUrl.split(',')[1];
     
-    // Prepare the request body for OpenAI
+    // Prepare the request body for OpenAI with tier-specific instructions
     const openAiRequestBody = {
       model: 'gpt-4o',
       messages: [
@@ -37,6 +39,7 @@ serve(async (req) => {
           role: 'system',
           content: `You are a product analyzer that specializes in identifying Canadian products. 
           Analyze the image and determine if this product is made in Canada by a Canadian company.
+          ${isPremium ? 'The user has a premium account, so provide very detailed information with pricing estimates for alternatives.' : 'The user has a free account, so provide basic information.'}
           You need to provide detailed information in JSON format with the following structure:
           {
             "isCanadian": boolean,
@@ -52,10 +55,14 @@ serve(async (req) => {
                 "description": "Brief description",
                 "location": "Location in Canada",
                 "website": "Website URL (if available)",
-                "recommended": boolean
+                "recommended": boolean,
+                ${isPremium ? '"price": number (estimated price in CAD),' : ''}
+                ${isPremium ? '"sustainabilityRating": number (1-5),' : ''}
+                ${isPremium ? '"canadianOwnership": "Percentage of Canadian ownership"' : ''}
               }
             ]
-          }`
+          }
+          ${isPremium ? 'For premium users, provide at least 3-5 alternative products with price estimates and detailed descriptions.' : 'For free users, provide 1-2 basic alternative options.'}`
         },
         {
           role: 'user',
@@ -157,7 +164,10 @@ serve(async (req) => {
         description: alt.description || '',
         location: alt.location || 'Canada',
         website: alt.website || '',
-        recommended: typeof alt.recommended === 'boolean' ? alt.recommended : false
+        recommended: typeof alt.recommended === 'boolean' ? alt.recommended : false,
+        price: alt.price || null,
+        sustainabilityRating: alt.sustainabilityRating || null,
+        canadianOwnership: alt.canadianOwnership || null
       }))
     };
 

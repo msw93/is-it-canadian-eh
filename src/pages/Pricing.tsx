@@ -1,26 +1,41 @@
 
 import React from 'react';
-import { Check, X } from 'lucide-react';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
 import Header from '@/components/Header';
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Check, CreditCard, Zap } from 'lucide-react';
+import { toast } from "@/components/ui/use-toast";
+import { useAuth } from '@/hooks/useAuth';
 
-const Pricing = () => {
+const Pricing: React.FC = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, toggleTier, isDevMode } = useAuth();
 
   const handleSubscribe = (tier: 'free' | 'premium') => {
     if (!isLoggedIn) {
+      toast({
+        title: "Login required",
+        description: "Please sign in to subscribe to a plan.",
+      });
       navigate('/sign-in');
+      return;
+    }
+
+    // In development mode, we just toggle the tier
+    if (isDevMode) {
+      toggleTier();
+      return;
+    }
+
+    // For production, this would integrate with Stripe
+    if (tier === 'premium') {
+      toast({
+        title: "Coming Soon",
+        description: "Stripe payment integration will be available soon. For now, you can use the development mode to test premium features.",
+      });
     } else {
-      if (tier === 'premium') {
-        // Would redirect to payment page in a real implementation
-        console.log('Redirecting to payment for premium');
-      } else {
-        navigate('/');
-      }
+      navigate('/app');
     }
   };
 
@@ -31,111 +46,116 @@ const Pricing = () => {
       <Header />
       
       <main className="flex-1 flex flex-col items-center py-12 px-4 relative z-10">
-        <div className="text-center mb-12 animate-fade-in">
-          <h1 className="text-3xl font-semibold mb-3">Choose Your Plan, Eh?</h1>
-          <p className="text-gray-600 max-w-lg mx-auto">
-            Pick the plan that works best for you and start discovering Canadian products today.
+        <div className="text-center mb-10">
+          <h1 className="text-3xl font-semibold mb-2">Choose Your Plan</h1>
+          <p className="text-gray-600 max-w-md mx-auto">
+            Support Canadian businesses and make informed shopping decisions with our premium features.
           </p>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl mx-auto">
-          {/* Free Tier */}
-          <Card className="relative overflow-hidden border-2 border-gray-200 shadow-md animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-            <CardHeader className="pb-4">
-              <CardTitle className="text-xl">Maple Starter</CardTitle>
-              <CardDescription>Perfect for occasional checks</CardDescription>
-              <div className="mt-2">
-                <span className="text-3xl font-bold">Free</span>
-                <span className="text-gray-500 ml-1">forever</span>
+        <div className="grid md:grid-cols-2 gap-8 max-w-4xl w-full">
+          {/* Free Plan */}
+          <Card className="p-6 border-gray-200 flex flex-col h-full">
+            <div className="mb-6">
+              <h2 className="text-xl font-semibold mb-2">Free</h2>
+              <p className="text-3xl font-bold mb-4">$0 <span className="text-sm font-normal text-gray-500">/month</span></p>
+              <p className="text-gray-600">Basic product scanning for conscious shoppers.</p>
+            </div>
+            
+            <div className="space-y-3 mb-6 flex-grow">
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-500 mr-2 mt-0.5" />
+                <p className="text-gray-700">10 product checks per month</p>
               </div>
-            </CardHeader>
-            <CardContent className="pb-4">
-              <ul className="space-y-3">
-                <li className="flex items-center">
-                  <Check className="h-5 w-5 text-green-500 mr-2" />
-                  <span>5 product checks per month</span>
-                </li>
-                <li className="flex items-center">
-                  <Check className="h-5 w-5 text-green-500 mr-2" />
-                  <span>Basic Canadian product information</span>
-                </li>
-                <li className="flex items-center text-gray-400">
-                  <X className="h-5 w-5 text-gray-300 mr-2" />
-                  <span>Unlimited searches</span>
-                </li>
-                <li className="flex items-center text-gray-400">
-                  <X className="h-5 w-5 text-gray-300 mr-2" />
-                  <span>Save favorite products</span>
-                </li>
-                <li className="flex items-center text-gray-400">
-                  <X className="h-5 w-5 text-gray-300 mr-2" />
-                  <span>Premium Canadian alternatives</span>
-                </li>
-              </ul>
-            </CardContent>
-            <CardFooter>
-              <Button 
-                variant="outline" 
-                className="w-full"
-                onClick={() => handleSubscribe('free')}
-              >
-                Get Started
-              </Button>
-            </CardFooter>
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-500 mr-2 mt-0.5" />
+                <p className="text-gray-700">Basic Canadian product identification</p>
+              </div>
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-500 mr-2 mt-0.5" />
+                <p className="text-gray-700">Limited alternatives for non-Canadian products</p>
+              </div>
+            </div>
+            
+            <Button 
+              onClick={() => handleSubscribe('free')} 
+              variant="outline"
+              className="w-full"
+              disabled={isLoggedIn && user?.tier === 'free'}
+            >
+              {isLoggedIn && user?.tier === 'free' ? 'Current Plan' : 'Get Started'}
+            </Button>
           </Card>
           
-          {/* Premium Tier */}
-          <Card className="relative overflow-hidden border-2 border-canada-red bg-white shadow-md animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-            <div className="absolute top-0 right-0 -mt-2 -mr-2 bg-canada-red text-white text-xs font-bold py-1 px-3 rounded-bl-lg transform rotate-0">
-              Most Popular
+          {/* Premium Plan */}
+          <Card className="p-6 border-yellow-200 bg-yellow-50 flex flex-col h-full relative overflow-hidden">
+            <div className="absolute top-0 right-0 bg-canada-red text-white px-3 py-1 text-xs font-medium">
+              POPULAR
             </div>
-            <CardHeader className="pb-4">
-              <CardTitle className="text-xl">True North Premium</CardTitle>
-              <CardDescription>For Canadian product enthusiasts</CardDescription>
-              <div className="mt-2">
-                <span className="text-3xl font-bold">$10</span>
-                <span className="text-gray-500 ml-1">/ month</span>
+            
+            <div className="mb-6">
+              <h2 className="text-xl font-semibold mb-2">Premium</h2>
+              <p className="text-3xl font-bold mb-4">$4.99 <span className="text-sm font-normal text-gray-500">/month</span></p>
+              <p className="text-gray-700">Advanced product analysis for serious supporters of Canadian business.</p>
+            </div>
+            
+            <div className="space-y-3 mb-6 flex-grow">
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-600 mr-2 mt-0.5" />
+                <p className="text-gray-800"><strong>Unlimited</strong> product checks</p>
               </div>
-            </CardHeader>
-            <CardContent className="pb-4">
-              <ul className="space-y-3">
-                <li className="flex items-center">
-                  <Check className="h-5 w-5 text-green-500 mr-2" />
-                  <span><strong>Unlimited</strong> product checks</span>
-                </li>
-                <li className="flex items-center">
-                  <Check className="h-5 w-5 text-green-500 mr-2" />
-                  <span>Detailed Canadian product information</span>
-                </li>
-                <li className="flex items-center">
-                  <Check className="h-5 w-5 text-green-500 mr-2" />
-                  <span>Save favorite Canadian products</span>
-                </li>
-                <li className="flex items-center">
-                  <Check className="h-5 w-5 text-green-500 mr-2" />
-                  <span>Premium Canadian alternatives</span>
-                </li>
-                <li className="flex items-center">
-                  <Check className="h-5 w-5 text-green-500 mr-2" />
-                  <span>Monthly Canadian product newsletter</span>
-                </li>
-              </ul>
-            </CardContent>
-            <CardFooter>
-              <Button 
-                className="w-full bg-canada-red hover:bg-canada-red/90"
-                onClick={() => handleSubscribe('premium')}
-              >
-                Go Premium
-              </Button>
-            </CardFooter>
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-600 mr-2 mt-0.5" />
+                <p className="text-gray-800">Detailed product & company analysis</p>
+              </div>
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-600 mr-2 mt-0.5" />
+                <p className="text-gray-800">Multiple Canadian alternatives with pricing</p>
+              </div>
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-600 mr-2 mt-0.5" />
+                <p className="text-gray-800">Full search history</p>
+              </div>
+              <div className="flex items-start">
+                <Check className="h-5 w-5 text-green-600 mr-2 mt-0.5" />
+                <p className="text-gray-800">Monthly Canadian product newsletter</p>
+              </div>
+            </div>
+            
+            <Button 
+              onClick={() => handleSubscribe('premium')} 
+              className="w-full bg-canada-red hover:bg-canada-red/90 shadow"
+              disabled={isLoggedIn && user?.tier === 'premium' && !isDevMode}
+            >
+              <CreditCard className="h-4 w-4 mr-2" />
+              {isLoggedIn && user?.tier === 'premium' ? (isDevMode ? 'Switch to Free Tier' : 'Current Plan') : 'Subscribe Now'}
+            </Button>
           </Card>
         </div>
+        
+        {/* Dev Mode Toggle */}
+        {isDevMode && (
+          <div className="mt-8 text-center">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => toggleTier()}
+              className="bg-black/5 border-gray-300"
+            >
+              <Zap className="h-4 w-4 mr-2 text-yellow-500" />
+              {user?.tier === 'premium' ? 'Switch to Free Tier' : 'Switch to Premium Tier'} (Dev Mode)
+            </Button>
+          </div>
+        )}
+        
+        <div className="mt-12 max-w-xl text-center">
+          <h3 className="font-medium text-lg mb-2">Why Go Premium?</h3>
+          <p className="text-gray-600">
+            Our premium plan offers in-depth analysis of product origins, company ownership details, and multiple Canadian alternatives with pricing information. 
+            Plus, you'll receive a monthly newsletter featuring new Canadian products and businesses to support the local economy.
+          </p>
+        </div>
       </main>
-      
-      <footer className="py-4 px-6 text-center text-sm text-gray-500">
-        <p>Made with 🍁 in Canada</p>
-      </footer>
     </div>
   );
 };

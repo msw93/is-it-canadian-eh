@@ -7,6 +7,7 @@ export interface Alternative {
   location?: string;
   website?: string;
   recommended?: boolean;
+  price?: number;
 }
 
 export interface AnalysisDetails {
@@ -25,7 +26,10 @@ export interface AnalysisResult {
 
 import { supabase } from '@/integrations/supabase/client';
 
-export const analyzeProduct = async (imageDataUrl: string): Promise<{
+export const analyzeProduct = async (
+  imageDataUrl: string, 
+  tier: 'free' | 'premium' = 'free'
+): Promise<{
   result: AnalysisResult;
   alternatives: Alternative[];
 }> => {
@@ -34,7 +38,7 @@ export const analyzeProduct = async (imageDataUrl: string): Promise<{
     
     // Call the Supabase Edge Function to analyze the product
     const { data, error } = await supabase.functions.invoke('analyze-product', {
-      body: { imageDataUrl }
+      body: { imageDataUrl, tier }
     });
     
     if (error) {

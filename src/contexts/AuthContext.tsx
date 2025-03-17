@@ -5,13 +5,14 @@ import LoginDialog from '@/components/auth/LoginDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 
-// User type definition
+// User type definition with updated subscription information
 export type User = {
   id: string;
   email: string;
   name: string;
   tier: 'free' | 'premium';
   searchesRemaining: number;
+  lastResetDate?: string;
 };
 
 // Auth context type definition
@@ -24,6 +25,8 @@ export type AuthContextType = {
   openLogin: (onSuccess?: () => void) => void;
   devModeLogin: () => void;
   isDevMode: boolean;
+  toggleTier: () => Promise<void>;
+  refreshSubscriptionData: () => Promise<void>;
 };
 
 // Create the context
@@ -35,6 +38,101 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [onLoginSuccess, setOnLoginSuccess] = useState<(() => void) | undefined>(undefined);
   const [isDevMode, setIsDevMode] = useState(false);
+  
+  // Fetch subscription data for a user
+  const fetchSubscriptionData = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('user_subscriptions')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+      
+      if (error) {
+        console.error('Error fetching subscription data:', error);
+        return null;
+      }
+      
+      return data;
+    } catch (error) {
+      console.error('Unexpected error fetching subscription data:', error);
+      return null;
+    }
+  };
+  
+  // Refresh the user's subscription data
+  const refreshSubscriptionData = async () => {
+    if (!user) return;
+    
+    try {
+      const subscriptionData = await fetchSubscriptionData(user.id);
+      
+      if (subscriptionData) {
+        setUser({
+          ...user,
+          tier: subscriptionData.tier,
+          searchesRemaining: subscriptionData.searches_remaining,
+          lastResetDate: subscriptionData.last_reset_date
+        });
+      }
+    } catch (error) {
+      console.error('Error refreshing subscription data:', error);
+    }
+  };
+  
+  // Toggle between free and premium tier (dev only)
+  const toggleTier = async () => {
+    if (!user || !isDevMode) return;
+    
+    const newTier = user.tier === 'free' ? 'premium' : 'free';
+    const newSearchesRemaining = newTier === 'free' ? 10 : 999;
+    
+    try {
+      if (isDevMode) {
+        // Just update the local state in dev mode
+        setUser({
+          ...user,
+          tier: newTier,
+          searchesRemaining: newSearchesRemaining
+        });
+        
+        toast({
+          title: `Switched to ${newTier} tier`,
+          description: `You now have ${newSearchesRemaining} searches remaining.`
+        });
+      } else {
+        // In a real app, this would update the database
+        const { error } = await supabase
+          .from('user_subscriptions')
+          .update({ 
+            tier: newTier,
+            searches_remaining: newSearchesRemaining
+          })
+          .eq('user_id', user.id);
+        
+        if (error) throw error;
+        
+        // Update local state
+        setUser({
+          ...user,
+          tier: newTier,
+          searchesRemaining: newSearchesRemaining
+        });
+        
+        toast({
+          title: `Switched to ${newTier} tier`,
+          description: `You now have ${newSearchesRemaining} searches remaining.`
+        });
+      }
+    } catch (error: any) {
+      console.error('Error toggling tier:', error);
+      toast({
+        title: "Error switching tier",
+        description: error.message || "Could not switch tier",
+        variant: "destructive",
+      });
+    }
+  };
   
   // Check for existing session on load
   useEffect(() => {
@@ -61,12 +159,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsDevMode(true);
           }
           
+          // Fetch subscription data
+          const subscriptionData = await fetchSubscriptionData(id);
+          
           setUser({
             id,
             email: email || 'user@example.com',
             name: email?.split('@')[0] || 'User',
-            tier: 'free',
-            searchesRemaining: 5
+            tier: subscriptionData?.tier || 'free',
+            searchesRemaining: subscriptionData?.searches_remaining || 10,
+            lastResetDate: subscriptionData?.last_reset_date
           });
         }
       } catch (e) {
@@ -77,17 +179,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkSession();
     
     // Listen for auth changes
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log('Auth state changed:', event);
       
       if (event === 'SIGNED_IN' && session) {
         const { id, email } = session.user;
+        
+        // Fetch subscription data
+        const subscriptionData = await fetchSubscriptionData(id);
+        
         setUser({
           id,
           email: email || 'user@example.com',
           name: email?.split('@')[0] || 'User',
-          tier: 'free',
-          searchesRemaining: 5
+          tier: subscriptionData?.tier || 'free',
+          searchesRemaining: subscriptionData?.searches_remaining || 10,
+          lastResetDate: subscriptionData?.last_reset_date
         });
       }
       if (event === 'SIGNED_OUT') {
@@ -227,7 +334,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       logout,
       openLogin,
       devModeLogin,
-      isDevMode
+      isDevMode,
+      toggleTier,
+      refreshSubscriptionData
     }}>
       {children}
       <LoginDialog 
