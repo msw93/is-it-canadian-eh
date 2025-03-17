@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
@@ -11,8 +11,13 @@ import { useAuth } from '@/hooks/useAuth';
 const SignIn: React.FC = () => {
   console.log("SignIn: Component rendering");
   const navigate = useNavigate();
+  const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const { login, isLoggedIn } = useAuth();
+  
+  // Get the intended destination from location state, or default to '/app'
+  const from = location.state?.from?.pathname || '/app';
+  console.log(`SignIn: Redirect destination after login will be: ${from}`);
   
   const form = useForm({
     defaultValues: {
@@ -23,16 +28,16 @@ const SignIn: React.FC = () => {
 
   // Effect to redirect if already logged in
   useEffect(() => {
-    console.log("SignIn: useEffect triggered, isLoggedIn:", isLoggedIn);
+    console.log(`SignIn: useEffect triggered - isLoggedIn: ${isLoggedIn}, isLoading: ${isLoading}`);
+    
     if (isLoggedIn) {
-      console.log("SignIn: User is already logged in, redirecting to /app");
-      // Use replace to avoid history stack issues
-      navigate('/app', { replace: true });
+      console.log(`SignIn: User is logged in, navigating to ${from}`);
+      navigate(from, { replace: true });
     }
-  }, [isLoggedIn, navigate]);
+  }, [isLoggedIn, navigate, from]);
 
   const onSubmit = async (data: { email: string; password: string }) => {
-    console.log("SignIn: onSubmit called with email:", data.email);
+    console.log(`SignIn: onSubmit called with email: ${data.email}`);
     if (isLoading) {
       console.log("SignIn: Submission blocked - already loading");
       return;
@@ -67,7 +72,7 @@ const SignIn: React.FC = () => {
     }
   };
 
-  console.log("SignIn: Rendering component, isLoading:", isLoading, "isLoggedIn:", isLoggedIn);
+  console.log(`SignIn: Rendering component, isLoading: ${isLoading}, isLoggedIn: ${isLoggedIn}`);
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-canada-light relative">
       <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>
