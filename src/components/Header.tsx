@@ -1,10 +1,18 @@
 
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const Header = () => {
   const { isLoggedIn, openLogin, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogin = () => {
+    openLogin(() => {
+      console.log("Login callback executed, navigating to /app");
+      navigate('/app');
+    });
+  };
 
   return (
     <header className="bg-white/80 backdrop-blur-sm py-4 px-6 border-b border-gray-200 w-full">
@@ -20,7 +28,7 @@ const Header = () => {
               Logout
             </Button>
           ) : (
-            <Button variant="outline" size="sm" onClick={() => openLogin()}>
+            <Button variant="outline" size="sm" onClick={handleLogin}>
               Login
             </Button>
           )}

@@ -1,8 +1,7 @@
 
 import React from 'react';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import ProductAnalyzer from './components/ProductAnalyzer';
-import Result from './components/Result';
 import NotFound from './pages/NotFound';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
@@ -27,17 +26,12 @@ function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/app" element={<Index />} />
             <Route path="/analyze" element={<ProductAnalyzer />} />
-            <Route path="/result" element={
-              <Result 
-                result={null} 
-                isLoading={false} 
-                onReset={() => {}} 
-              />
-            } />
             <Route path="/sign-in" element={<SignIn />} />
             <Route path="/sign-up" element={<SignUp />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/history" element={<History />} />
+            {/* Redirect old/invalid routes to appropriate pages */}
+            <Route path="/result" element={<Navigate to="/app" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Router>
