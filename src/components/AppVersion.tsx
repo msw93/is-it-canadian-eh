@@ -2,8 +2,8 @@
 import React from 'react';
 
 const AppVersion: React.FC = () => {
-  // Updating the version number to 2.4.7 to reflect login flow fixes
-  const version = '2.4.7';
+  // Updating version to 2.5.0 for improved auth flow
+  const version = '2.5.0';
   const buildDate = '2025-03-17';
   
   return (

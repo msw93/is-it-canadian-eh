@@ -1,13 +1,13 @@
 
 import React from 'react';
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import ProductAnalyzer from './components/ProductAnalyzer';
 import NotFound from './pages/NotFound';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Pricing from './pages/Pricing';
 import History from './pages/History';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppVersion from './components/AppVersion';
@@ -23,6 +23,19 @@ const queryClient = new QueryClient({
   },
 });
 
+// Protected route component
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isLoggedIn } = useAuth();
+  const location = useLocation();
+  
+  if (!isLoggedIn) {
+    console.log('User not logged in, redirecting to /sign-in');
+    return <Navigate to="/sign-in" state={{ from: location }} replace />;
+  }
+  
+  return <>{children}</>;
+};
+
 function App() {
   console.log("App component rendered - initializing routes");
   
@@ -33,12 +46,24 @@ function App() {
         <Router>
           <Routes>
             <Route path="/" element={<Landing />} />
-            <Route path="/app" element={<Index />} />
-            <Route path="/analyze" element={<ProductAnalyzer />} />
+            <Route path="/app" element={
+              <ProtectedRoute>
+                <Index />
+              </ProtectedRoute>
+            } />
+            <Route path="/analyze" element={
+              <ProtectedRoute>
+                <ProductAnalyzer />
+              </ProtectedRoute>
+            } />
             <Route path="/sign-in" element={<SignIn />} />
             <Route path="/sign-up" element={<SignUp />} />
             <Route path="/pricing" element={<Pricing />} />
-            <Route path="/history" element={<History />} />
+            <Route path="/history" element={
+              <ProtectedRoute>
+                <History />
+              </ProtectedRoute>
+            } />
             {/* Redirect old/invalid routes to appropriate pages */}
             <Route path="/result" element={<Navigate to="/app" replace />} />
             <Route path="*" element={<NotFound />} />

@@ -22,9 +22,11 @@ const SignIn: React.FC = () => {
 
   // Effect to redirect if already logged in
   useEffect(() => {
+    console.log("SignIn: Authentication check - isLoggedIn:", isLoggedIn);
     if (isLoggedIn) {
       console.log("User is already logged in, redirecting to /app");
-      navigate('/app');
+      // Use replace to avoid history stack issues
+      navigate('/app', { replace: true });
     }
   }, [isLoggedIn, navigate]);
 
@@ -33,7 +35,7 @@ const SignIn: React.FC = () => {
     setIsLoading(true);
     
     try {
-      console.log("Attempting to sign in...");
+      console.log("SignIn: Attempting to sign in...");
       await login(data.email, data.password);
       
       toast({
@@ -41,11 +43,9 @@ const SignIn: React.FC = () => {
         description: "Welcome back!",
       });
       
-      console.log("Login successful, manually navigating to /app");
-      // Fix: Allow a small delay before navigation to ensure auth state is properly updated
-      setTimeout(() => {
-        navigate('/app', { replace: true });
-      }, 100);
+      console.log("SignIn: Login successful, waiting for auth state update before navigation");
+      // Wait for auth state to update before navigating
+      // The navigation will be handled by the useEffect above once isLoggedIn becomes true
     } catch (error: any) {
       console.error("Login error in SignIn component:", error);
       toast({
@@ -53,8 +53,7 @@ const SignIn: React.FC = () => {
         description: error.message || "There was a problem signing in to your account.",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
+      setIsLoading(false); // Only reset loading on error
     }
   };
 

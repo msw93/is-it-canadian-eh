@@ -9,11 +9,8 @@ const Header = () => {
 
   const handleLogin = () => {
     console.log("Header: handleLogin called");
-    openLogin(() => {
-      console.log("Login callback executed, navigating to /app");
-      // Fixed: Use replace to avoid history stack issues
-      navigate('/app', { replace: true });
-    });
+    // Simple approach - navigate to sign-in page instead of modal
+    navigate('/sign-in');
   };
 
   return (
