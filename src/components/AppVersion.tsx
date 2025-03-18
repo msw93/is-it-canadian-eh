@@ -3,8 +3,8 @@ import React from 'react';
 
 const AppVersion: React.FC = () => {
   console.log("AppVersion: Component rendering");
-  // Updating version to 2.5.4 for auth context refactoring
-  const version = '2.5.4';
+  // Updating version to 2.5.5 for auth provider refactoring
+  const version = '2.5.5';
   const buildDate = '2025-03-18';
   
   return (
