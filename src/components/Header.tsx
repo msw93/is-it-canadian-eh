@@ -24,17 +24,37 @@ const Header = () => {
     <header className="bg-white/80 backdrop-blur-sm py-4 px-6 border-b border-gray-200 w-full">
       <div className="flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <span className="text-2xl">🍁</span>
+          <span className="text-2xl" role="img" aria-label="Maple Leaf">🍁</span>
           <span className="text-xl font-semibold text-canada-red">Is It Canadian, Eh?</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
           {isLoggedIn ? (
-            <Button variant="ghost" size="sm" onClick={handleLogout}>
-              Logout
-            </Button>
+            <>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => navigate('/history')}
+                className="text-gray-700 hover:text-canada-red"
+              >
+                History
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleLogout}
+                className="text-gray-700 hover:text-canada-red"
+              >
+                Logout
+              </Button>
+            </>
           ) : (
-            <Button variant="outline" size="sm" onClick={handleLogin}>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleLogin}
+              className="border-canada-red text-canada-red hover:bg-canada-red/10"
+            >
               Login
             </Button>
           )}
