@@ -3,8 +3,8 @@ import React from 'react';
 
 const AppVersion: React.FC = () => {
   console.log("AppVersion: Component rendering");
-  // Updating version to 2.5.7 for authentication session persistence fix
-  const version = '2.5.7';
+  // Updating version to 2.5.8 for authentication session persistence improvements
+  const version = '2.5.8';
   const buildDate = '2025-03-18';
   
   return (
