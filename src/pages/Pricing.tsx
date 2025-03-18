@@ -7,12 +7,13 @@ import { Card } from "@/components/ui/card";
 import { Check, CreditCard } from 'lucide-react';
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 const Pricing: React.FC = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, refreshSubscriptionData } = useAuth();
 
-  const handleSubscribe = (tier: 'free' | 'premium') => {
+  const handleSubscribe = async (tier: 'free' | 'premium') => {
     if (!isLoggedIn) {
       toast({
         title: "Login required",
@@ -30,6 +31,50 @@ const Pricing: React.FC = () => {
       });
     } else {
       navigate('/app');
+    }
+  };
+
+  // Development only - direct tier upgrade for testing
+  const handleDevPremiumUpgrade = async () => {
+    if (!isLoggedIn || !user) {
+      toast({
+        title: "Login required",
+        description: "Please sign in first.",
+      });
+      return;
+    }
+
+    try {
+      // Update the user's tier in the database directly (for development testing only)
+      const { error } = await supabase
+        .from('user_subscriptions')
+        .update({ tier: 'premium' })
+        .eq('user_id', user.id);
+
+      if (error) {
+        console.error('Error updating subscription tier:', error);
+        toast({
+          title: "Upgrade failed",
+          description: "Could not upgrade to premium tier.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Refresh the subscription data
+      await refreshSubscriptionData();
+
+      toast({
+        title: "Premium Activated",
+        description: "Your account has been upgraded to premium for testing.",
+      });
+    } catch (err) {
+      console.error('Error in premium upgrade:', err);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -134,6 +179,26 @@ const Pricing: React.FC = () => {
             </Button>
           </Card>
         </div>
+        
+        {/* Development testing controls - only visible in development mode */}
+        {import.meta.env.DEV && isLoggedIn && (
+          <div className="mt-8 p-4 border border-dashed border-gray-300 rounded-md bg-gray-50 max-w-md">
+            <h3 className="text-sm font-medium text-gray-700 mb-2">Developer Testing Tools</h3>
+            <div className="flex gap-2 justify-center">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleDevPremiumUpgrade}
+                className="text-xs"
+              >
+                Test Premium Upgrade
+              </Button>
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              Current tier: <span className="font-medium">{user?.tier}</span>
+            </p>
+          </div>
+        )}
         
         <div className="mt-12 max-w-xl text-center">
           <h3 className="font-medium text-lg mb-2">Why Go Premium?</h3>
