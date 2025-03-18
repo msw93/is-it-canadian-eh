@@ -1,5 +1,5 @@
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import ProductAnalyzer from './components/ProductAnalyzer';
 import NotFound from './pages/NotFound';
