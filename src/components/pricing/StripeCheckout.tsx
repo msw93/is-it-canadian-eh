@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
 import { CreditCard, Loader2 } from 'lucide-react';
 import { PricingTier } from '@/types/pricing';
+import { supabase } from '@/integrations/supabase/client';
 
 interface StripeCheckoutProps {
   tier: PricingTier;
