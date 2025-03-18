@@ -1,7 +1,7 @@
 
 import { useContext } from 'react';
-import { AuthContext } from '@/contexts/AuthContext';
-import { AuthContextType } from '@/types/auth';
+import { AuthContext } from '@/contexts/auth/AuthContext';
+import { AuthContextValue } from '@/contexts/auth/types';
 
 export const useAuth = () => {
   console.log("useAuth: Hook called");
@@ -11,7 +11,7 @@ export const useAuth = () => {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   console.log("useAuth: Returning auth context, isLoggedIn:", context.isLoggedIn, "isAuthInitialized:", context.isAuthInitialized);
-  return context as AuthContextType;
+  return context as AuthContextValue;
 };
 
-export { AuthContext, AuthProvider } from '@/contexts/AuthContext';
+export { AuthContext, AuthProvider } from '@/contexts/auth/AuthContext';
