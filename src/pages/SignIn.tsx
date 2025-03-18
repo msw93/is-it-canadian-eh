@@ -7,7 +7,6 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
-import AuthDebug from '@/components/AuthDebug';
 
 const SignIn: React.FC = () => {
   console.log("SignIn: Component rendering");
@@ -83,8 +82,6 @@ const SignIn: React.FC = () => {
             <h1 className="text-2xl font-semibold text-canada-red">Loading...</h1>
             <p className="text-gray-600">Checking authentication status</p>
           </div>
-          
-          <AuthDebug />
         </div>
       </div>
     );
@@ -151,9 +148,6 @@ const SignIn: React.FC = () => {
             ← Back to home
           </button>
         </div>
-        
-        {/* Add auth debug panel for development */}
-        <AuthDebug />
       </div>
     </div>
   );
