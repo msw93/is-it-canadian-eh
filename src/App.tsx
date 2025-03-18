@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import ProductAnalyzer from './components/ProductAnalyzer';
 import NotFound from './pages/NotFound';
@@ -7,7 +7,7 @@ import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Pricing from './pages/Pricing';
 import History from './pages/History';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider } from './contexts/auth/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -38,7 +38,11 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 mb-2">Checking authentication...</p>
+          <p className="text-gray-500 mb-2">Loading...</p>
+          <p className="text-gray-400 text-sm">Checking authentication status</p>
+          <div className="mt-3 h-1.5 w-24 mx-auto bg-gray-200 overflow-hidden rounded-full">
+            <div className="animate-pulse h-full bg-canada-red/50 rounded-full"></div>
+          </div>
         </div>
       </div>
     );

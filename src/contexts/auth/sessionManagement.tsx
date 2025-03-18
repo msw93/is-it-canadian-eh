@@ -74,7 +74,7 @@ export const setupAuthListener = (
         
         // Create user from session
         const user = await createUserFromSession(session);
-        setAuthState(prev => ({ ...prev, user }));
+        setAuthState(prev => ({ ...prev, user, isAuthInitialized: true }));
         
         console.log('Session Management: User state updated after sign-in:', id);
         
@@ -88,7 +88,7 @@ export const setupAuthListener = (
         console.error('Session Management: Error after sign-in:', subError);
         // Still set the user even if subscription setup fails
         const user = await createUserFromSession(session);
-        setAuthState(prev => ({ ...prev, user }));
+        setAuthState(prev => ({ ...prev, user, isAuthInitialized: true }));
         
         // Execute callback if provided
         if (onLoginSuccess) {
@@ -100,7 +100,7 @@ export const setupAuthListener = (
     }
     if (event === 'SIGNED_OUT') {
       console.log('Session Management: User signed out, clearing state');
-      setAuthState(prev => ({ ...prev, user: null }));
+      setAuthState(prev => ({ ...prev, user: null, isAuthInitialized: true }));
     }
   });
   
