@@ -7,6 +7,7 @@ export interface PricingPlan {
   price: string;
   description: string;
   features: string[];
+  priceId: string;
 }
 
 export const pricingPlans: PricingPlan[] = [
@@ -19,7 +20,8 @@ export const pricingPlans: PricingPlan[] = [
       '10 product checks per month',
       'Basic Canadian product identification',
       'Limited alternatives for non-Canadian products'
-    ]
+    ],
+    priceId: '' // Free tier doesn't need a Stripe price ID
   },
   {
     tier: 'premium',
@@ -32,6 +34,7 @@ export const pricingPlans: PricingPlan[] = [
       'Multiple Canadian alternatives with pricing',
       'Full search history',
       'Monthly Canadian product newsletter'
-    ]
+    ],
+    priceId: 'price_1O1a2cExampleStripeID' // Replace with your actual Stripe price ID
   }
 ];

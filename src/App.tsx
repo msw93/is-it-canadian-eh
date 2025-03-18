@@ -7,6 +7,7 @@ import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Pricing from './pages/Pricing';
 import History from './pages/History';
+import Admin from './pages/Admin';
 import { AuthProvider } from './contexts/auth/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { Toaster } from "@/components/ui/toaster";
@@ -57,6 +58,27 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+// Admin route component
+const AdminRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isLoggedIn, isAuthInitialized, user } = useAuth();
+  const location = useLocation();
+  
+  // Show loading state while auth is initializing
+  if (!isAuthInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    );
+  }
+  
+  if (!isLoggedIn || user?.email !== 'admin@canadiancheck.com') {
+    return <Navigate to="/app" state={{ from: location }} replace />;
+  }
+  
+  return <>{children}</>;
+};
+
 function App() {
   console.log("App: Component rendering - initializing routes");
   
@@ -84,6 +106,11 @@ function App() {
               <ProtectedRoute>
                 <History />
               </ProtectedRoute>
+            } />
+            <Route path="/admin" element={
+              <AdminRoute>
+                <Admin />
+              </AdminRoute>
             } />
             {/* Redirect old/invalid routes to appropriate pages */}
             <Route path="/result" element={<Navigate to="/app" replace />} />

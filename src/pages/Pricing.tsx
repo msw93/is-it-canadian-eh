@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Header from '@/components/Header';
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
@@ -8,32 +8,31 @@ import { supabase } from '@/integrations/supabase/client';
 import PricingCard from '@/components/pricing/PricingCard';
 import DevTools from '@/components/pricing/DevTools';
 import PricingInfo from '@/components/pricing/PricingInfo';
-import { pricingPlans, PricingTier } from '@/types/pricing';
+import { pricingPlans } from '@/types/pricing';
 
 const Pricing: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isLoggedIn, user, refreshSubscriptionData } = useAuth();
 
-  const handleSubscribe = async (tier: PricingTier) => {
-    if (!isLoggedIn) {
+  // Check for successful payment
+  useEffect(() => {
+    const success = searchParams.get('success');
+    const canceled = searchParams.get('canceled');
+    
+    if (success === 'true') {
       toast({
-        title: "Login required",
-        description: "Please sign in to subscribe to a plan.",
+        title: "Subscription Successful",
+        description: "Thank you for subscribing to the premium plan!",
       });
-      navigate('/sign-in');
-      return;
-    }
-
-    // For production, this would integrate with Stripe
-    if (tier === 'premium') {
+      refreshSubscriptionData();
+    } else if (canceled === 'true') {
       toast({
-        title: "Coming Soon",
-        description: "Payment integration will be available soon.",
+        title: "Subscription Canceled",
+        description: "Your subscription process was canceled.",
       });
-    } else {
-      navigate('/app');
     }
-  };
+  }, [searchParams, toast, refreshSubscriptionData]);
 
   // Development only - direct tier upgrade for testing
   const handleDevPremiumUpgrade = async () => {
@@ -104,8 +103,8 @@ const Pricing: React.FC = () => {
               features={plan.features}
               isCurrentPlan={isLoggedIn && user?.tier === plan.tier}
               searchesRemaining={user?.searchesRemaining}
-              onSubscribe={() => handleSubscribe(plan.tier)}
               isPremium={plan.tier === 'premium'}
+              priceId={plan.priceId}
             />
           ))}
         </div>

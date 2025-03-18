@@ -1,9 +1,9 @@
 
 import React from 'react';
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Check, CreditCard } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { PricingTier } from '@/types/pricing';
+import StripeCheckout from './StripeCheckout';
 
 interface PricingCardProps {
   tier: PricingTier;
@@ -13,8 +13,8 @@ interface PricingCardProps {
   features: string[];
   isCurrentPlan: boolean;
   searchesRemaining?: number;
-  onSubscribe: () => void;
   isPremium?: boolean;
+  priceId: string;
 }
 
 const PricingCard: React.FC<PricingCardProps> = ({
@@ -25,8 +25,8 @@ const PricingCard: React.FC<PricingCardProps> = ({
   features,
   isCurrentPlan,
   searchesRemaining,
-  onSubscribe,
-  isPremium = false
+  isPremium = false,
+  priceId
 }) => {
   return (
     <Card className={`p-6 ${isPremium ? 'border-yellow-200 bg-yellow-50' : 'border-gray-200'} flex flex-col h-full relative overflow-hidden`}>
@@ -58,15 +58,11 @@ const PricingCard: React.FC<PricingCardProps> = ({
           </div>
         )}
         
-        <Button 
-          onClick={onSubscribe} 
-          variant={isPremium ? "default" : "outline"}
-          className={`w-full ${isPremium ? 'bg-canada-red hover:bg-canada-red/90 shadow' : ''}`}
-          disabled={isCurrentPlan}
-        >
-          {isPremium && <CreditCard className="h-4 w-4 mr-2" />}
-          {isCurrentPlan ? 'Current Plan' : 'Subscribe Now'}
-        </Button>
+        <StripeCheckout 
+          tier={tier} 
+          priceId={priceId} 
+          isCurrentPlan={isCurrentPlan} 
+        />
       </div>
     </Card>
   );
