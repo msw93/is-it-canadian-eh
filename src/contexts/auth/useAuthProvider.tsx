@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthState, AuthContextValue } from './types';
 import { login as loginMethod, signup as signupMethod, logout as logoutMethod } from './methods';
 import { initializeAuthState, setupAuthListener } from './sessionManagement';
@@ -18,9 +18,11 @@ export const useAuthProvider = (): AuthContextValue & {
   });
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [onLoginSuccess, setOnLoginSuccess] = useState<(() => void) | undefined>(undefined);
+  const refreshTimerRef = useRef<number | null>(null);
   
   // Refresh the user's subscription data
   const refreshSubscriptionData = async () => {
+    console.log('useAuthProvider: Manual subscription data refresh requested');
     await refreshUserSubscription(authState.user, setAuthState);
   };
   
@@ -39,6 +41,41 @@ export const useAuthProvider = (): AuthContextValue & {
       authListener.subscription.unsubscribe();
     };
   }, [onLoginSuccess]);
+
+  // Set up a periodic refresh of subscription data when user is logged in
+  useEffect(() => {
+    console.log('useAuthProvider: Subscription refresh effect triggered, user:', authState.user?.id || 'none');
+    
+    // Clear any existing timer
+    if (refreshTimerRef.current) {
+      console.log('useAuthProvider: Clearing existing refresh timer');
+      window.clearInterval(refreshTimerRef.current);
+      refreshTimerRef.current = null;
+    }
+    
+    // Only set up periodic refresh if user is logged in
+    if (authState.user) {
+      console.log('useAuthProvider: Setting up periodic subscription refresh');
+      
+      // Do an immediate refresh
+      refreshUserSubscription(authState.user, setAuthState);
+      
+      // Set up periodic refresh every 30 seconds
+      refreshTimerRef.current = window.setInterval(() => {
+        console.log('useAuthProvider: Running periodic subscription refresh');
+        refreshUserSubscription(authState.user, setAuthState);
+      }, 30000); // 30 seconds
+    }
+    
+    // Clean up on unmount or when user state changes
+    return () => {
+      if (refreshTimerRef.current) {
+        console.log('useAuthProvider: Cleaning up subscription refresh timer');
+        window.clearInterval(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+    };
+  }, [authState.user?.id]); // Only re-run if user ID changes (login/logout)
   
   // Login method
   const login = async (email: string, password: string) => {
