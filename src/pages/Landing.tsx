@@ -1,10 +1,14 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Camera, Sparkles, MapPin, ShieldCheck, TrendingUp, DollarSign, Users } from 'lucide-react';
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuth } from '@/hooks/useAuth';
 
 const Landing: React.FC = () => {
+  const { isLoggedIn, logout } = useAuth();
+  
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-white to-canada-light overflow-hidden relative">
       <div className="absolute inset-0 maple-leaf-pattern opacity-10 pointer-events-none"></div>
@@ -12,18 +16,52 @@ const Landing: React.FC = () => {
       {/* Hero Section */}
       <main className="flex-1 flex flex-col">
         <nav className="w-full py-4 px-6 flex items-center justify-between bg-white/80 backdrop-blur-sm border-b border-gray-100">
-          <div className="flex items-center space-x-2">
-            <span className="text-canada-red font-semibold text-lg tracking-tight">Is It Canadian, Eh?</span>
-          </div>
+          <Link to="/" className="flex items-center gap-2">
+            <span className="text-2xl" role="img" aria-label="Maple Leaf">🍁</span>
+            <span className="text-xl font-semibold text-canada-red">Is It Canadian, Eh?</span>
+          </Link>
+          
           <div className="flex items-center space-x-4">
-            <Link to="/sign-in" className="text-sm text-gray-600 hover:text-canada-red transition-colors">
-              Sign In
-            </Link>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/sign-up">
-                Sign Up
-              </Link>
-            </Button>
+            {isLoggedIn ? (
+              <>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  asChild
+                  className="text-gray-700 hover:text-canada-red"
+                >
+                  <Link to="/history">
+                    History
+                  </Link>
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={logout}
+                  className="text-gray-700 hover:text-canada-red"
+                >
+                  Logout
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  asChild
+                  className="text-gray-700 hover:text-canada-red"
+                >
+                  <Link to="/sign-in">
+                    Sign In
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm" className="border-canada-red text-canada-red hover:bg-canada-red/10">
+                  <Link to="/sign-up">
+                    Sign Up
+                  </Link>
+                </Button>
+              </>
+            )}
           </div>
         </nav>
         
