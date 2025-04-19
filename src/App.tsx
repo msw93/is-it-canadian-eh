@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import ProductAnalyzer from './components/ProductAnalyzer';
@@ -15,6 +14,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppVersion from './components/AppVersion';
 import Landing from './pages/Landing';
 import Index from './pages/Index';
+import AuthCallback from './pages/AuthCallback';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,7 +25,6 @@ const queryClient = new QueryClient({
   },
 });
 
-// Protected route component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   console.log("ProtectedRoute: Component rendering");
   const { isLoggedIn, isAuthInitialized } = useAuth();
@@ -33,7 +32,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   
   console.log("ProtectedRoute: Checking auth - isLoggedIn:", isLoggedIn, "isAuthInitialized:", isAuthInitialized);
   
-  // Show loading state while auth is initializing
   if (!isAuthInitialized) {
     console.log('ProtectedRoute: Auth not initialized yet, showing loading state');
     return (
@@ -58,12 +56,10 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// Admin route component
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { isLoggedIn, isAuthInitialized, user } = useAuth();
   const location = useLocation();
   
-  // Show loading state while auth is initializing
   if (!isAuthInitialized) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -112,8 +108,7 @@ function App() {
                 <Admin />
               </AdminRoute>
             } />
-            {/* Redirect old/invalid routes to appropriate pages */}
-            <Route path="/result" element={<Navigate to="/app" replace />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Router>
