@@ -9,12 +9,13 @@ import History from './pages/History';
 import Admin from './pages/Admin';
 import { AuthProvider } from './contexts/auth/AuthContext';
 import { useAuth } from './hooks/useAuth';
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster } from '@/components/ui/toaster';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppVersion from './components/AppVersion';
 import Landing from './pages/Landing';
 import Index from './pages/Index';
 import AuthCallback from './pages/AuthCallback';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,93 +26,75 @@ const queryClient = new QueryClient({
   },
 });
 
+const AuthLoading = () => (
+  <div className="min-h-screen flex items-center justify-center">
+    <div className="text-center">
+      <p className="text-gray-500 mb-2">Loading...</p>
+      <p className="text-gray-400 text-sm">Checking authentication status</p>
+      <div className="mt-3 h-1.5 w-24 mx-auto bg-gray-200 overflow-hidden rounded-full">
+        <div className="animate-pulse h-full bg-canada-red/50 rounded-full"></div>
+      </div>
+    </div>
+  </div>
+);
+
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  console.log("ProtectedRoute: Component rendering");
   const { isLoggedIn, isAuthInitialized } = useAuth();
   const location = useLocation();
-  
-  console.log("ProtectedRoute: Checking auth - isLoggedIn:", isLoggedIn, "isAuthInitialized:", isAuthInitialized);
-  
-  if (!isAuthInitialized) {
-    console.log('ProtectedRoute: Auth not initialized yet, showing loading state');
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-500 mb-2">Loading...</p>
-          <p className="text-gray-400 text-sm">Checking authentication status</p>
-          <div className="mt-3 h-1.5 w-24 mx-auto bg-gray-200 overflow-hidden rounded-full">
-            <div className="animate-pulse h-full bg-canada-red/50 rounded-full"></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  
-  if (!isLoggedIn) {
-    console.log('ProtectedRoute: User not logged in, redirecting to /sign-in');
-    return <Navigate to="/sign-in" state={{ from: location }} replace />;
-  }
-  
-  console.log('ProtectedRoute: User is logged in, rendering children');
+
+  if (!isAuthInitialized) return <AuthLoading />;
+  if (!isLoggedIn) return <Navigate to="/sign-in" state={{ from: location }} replace />;
   return <>{children}</>;
 };
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isLoggedIn, isAuthInitialized, user } = useAuth();
+  const { isLoggedIn, isAuthInitialized, isAdmin } = useAuth();
   const location = useLocation();
-  
-  if (!isAuthInitialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
-  }
-  
-  if (!isLoggedIn || user?.email !== 'admin@canadiancheck.com') {
+
+  if (!isAuthInitialized) return <AuthLoading />;
+  if (!isLoggedIn || !isAdmin) {
     return <Navigate to="/app" state={{ from: location }} replace />;
   }
-  
   return <>{children}</>;
 };
 
 function App() {
-  console.log("App: Component rendering - initializing routes");
-  
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Toaster />
-        <Router>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/app" element={
-              <ProtectedRoute>
-                <Index />
-              </ProtectedRoute>
-            } />
-            <Route path="/analyze" element={
-              <ProtectedRoute>
-                <ProductAnalyzer />
-              </ProtectedRoute>
-            } />
-            <Route path="/sign-in" element={<SignIn />} />
-            <Route path="/sign-up" element={<SignUp />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/history" element={
-              <ProtectedRoute>
-                <History />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin" element={
-              <AdminRoute>
-                <Admin />
-              </AdminRoute>
-            } />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Router>
+        <ErrorBoundary>
+          <Router>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/app" element={
+                <ProtectedRoute>
+                  <Index />
+                </ProtectedRoute>
+              } />
+              <Route path="/analyze" element={
+                <ProtectedRoute>
+                  <ProductAnalyzer />
+                </ProtectedRoute>
+              } />
+              <Route path="/sign-in" element={<SignIn />} />
+              <Route path="/sign-up" element={<SignUp />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/history" element={
+                <ProtectedRoute>
+                  <History />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin" element={
+                <AdminRoute>
+                  <Admin />
+                </AdminRoute>
+              } />
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Router>
+        </ErrorBoundary>
         <AppVersion />
       </AuthProvider>
     </QueryClientProvider>

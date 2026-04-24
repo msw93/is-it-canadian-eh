@@ -46,7 +46,7 @@ const PricingCard: React.FC<PricingCardProps> = ({
         {features.map((feature, index) => (
           <div key={index} className="flex items-start">
             <Check className={`h-5 w-5 ${isPremium ? 'text-green-600' : 'text-green-500'} mr-2 mt-0.5`} />
-            <p className={`${isPremium ? 'text-gray-800' : 'text-gray-700'}`} dangerouslySetInnerHTML={{ __html: feature }} />
+            <p className={`${isPremium ? 'text-gray-800' : 'text-gray-700'}`}>{feature}</p>
           </div>
         ))}
       </div>

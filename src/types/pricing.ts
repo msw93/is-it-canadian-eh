@@ -29,7 +29,7 @@ export const pricingPlans: PricingPlan[] = [
     price: '$4.99',
     description: 'Advanced product analysis for serious supporters of Canadian business.',
     features: [
-      '<strong>Unlimited</strong> product checks',
+      'Unlimited product checks',
       'Detailed product & company analysis',
       'Multiple Canadian alternatives with pricing',
       'Full search history',
