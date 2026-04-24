@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   // Deno edge functions run in a different environment with their own toolchain.
-  { ignores: ["dist", "supabase/functions/**"] },
+  { ignores: ["dist", "supabase/functions/**", "e2e/**", "playwright-report/**", "test-results/**"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

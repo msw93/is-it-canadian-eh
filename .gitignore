@@ -15,6 +15,11 @@ dist-ssr
 .env.local
 .env.*.local
 
+# Playwright / Vitest
+playwright-report
+test-results
+coverage
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

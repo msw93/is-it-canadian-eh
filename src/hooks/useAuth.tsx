@@ -9,5 +9,3 @@ export const useAuth = (): AuthContextValue => {
   }
   return context;
 };
-
-export { AuthContext, AuthProvider } from '@/contexts/auth/AuthContext';

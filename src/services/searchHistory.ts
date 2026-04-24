@@ -83,8 +83,7 @@ export const storeSearchHistory = async (
   }
 };
 
-// Helper function to convert base64 to Blob
-export const base64ToBlob = (dataUrl: string): Blob => {
+const base64ToBlob = (dataUrl: string): Blob => {
   const arr = dataUrl.split(',');
   const mime = arr[0].match(/:(.*?);/)![1];
   const bstr = atob(arr[1]);
