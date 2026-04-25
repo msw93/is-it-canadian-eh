@@ -13,15 +13,19 @@ import { supabase } from '@/integrations/supabase/client';
 const Admin: React.FC = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, isLoggedIn, isAuthInitialized, refreshSubscriptionData } = useAuth();
+  const { user, isLoggedIn, isAuthInitialized, isAdmin, refreshSubscriptionData } = useAuth();
   const [userIdToModify, setUserIdToModify] = useState('');
   const [selectedTier, setSelectedTier] = useState<'free' | 'premium'>('free');
-  const [users, setUsers] = useState<Array<any>>([]);
+  interface AdminUserRow {
+    user_id: string;
+    tier: string;
+    searches_remaining: number;
+  }
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Only admin users should have access to this page
   useEffect(() => {
-    if (isAuthInitialized && (!isLoggedIn || user?.email !== 'admin@canadiancheck.com')) {
+    if (isAuthInitialized && (!isLoggedIn || !isAdmin)) {
       navigate('/app');
       toast({
         title: "Access Denied",
@@ -29,12 +33,11 @@ const Admin: React.FC = () => {
         variant: "destructive",
       });
     }
-  }, [isLoggedIn, isAuthInitialized, user, navigate, toast]);
+  }, [isLoggedIn, isAuthInitialized, isAdmin, navigate, toast]);
 
-  // Fetch users
   useEffect(() => {
     const fetchUsers = async () => {
-      if (!isLoggedIn || user?.email !== 'admin@canadiancheck.com') return;
+      if (!isLoggedIn || !isAdmin) return;
       
       setLoading(true);
       try {
@@ -57,10 +60,10 @@ const Admin: React.FC = () => {
       }
     };
     
-    if (isAuthInitialized && isLoggedIn) {
+    if (isAuthInitialized && isLoggedIn && isAdmin) {
       fetchUsers();
     }
-  }, [isLoggedIn, isAuthInitialized, user?.email, toast]);
+  }, [isLoggedIn, isAuthInitialized, isAdmin, toast]);
 
   const handleChangeTier = async () => {
     if (!userIdToModify) {
@@ -117,7 +120,7 @@ const Admin: React.FC = () => {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   }
 
-  if (!isLoggedIn || user?.email !== 'admin@canadiancheck.com') {
+  if (!isLoggedIn || !isAdmin) {
     return null; // Will redirect in useEffect
   }
 

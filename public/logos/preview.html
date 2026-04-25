@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Logo mock previews — Is It Canadian, Eh?</title>
+    <style>
+      :root {
+        --canada-red: #ce2028;
+        --canada-light: #fef7f7;
+        --ink: #1a1a1a;
+        --muted: #6a6a6a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background: linear-gradient(180deg, #ffffff 0%, var(--canada-light) 100%);
+        min-height: 100vh;
+        padding: 48px 24px 96px;
+      }
+      h1 { margin: 0 0 8px; font-weight: 700; }
+      .lede { color: var(--muted); margin: 0 0 48px; max-width: 60ch; }
+      .grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); max-width: 1200px; margin: 0 auto; }
+      .card {
+        background: white;
+        border: 1px solid #eee;
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .card h2 { margin: 0; font-size: 18px; }
+      .card .tag { font-size: 12px; color: var(--muted); }
+      .scales { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+      .scales figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+      .scales figcaption { font-size: 11px; color: var(--muted); }
+      .scales img.s16 { width: 16px; height: 16px; }
+      .scales img.s32 { width: 32px; height: 32px; }
+      .scales img.s64 { width: 64px; height: 64px; }
+      .scales img.s128 { width: 128px; height: 128px; }
+      .on-dark {
+        background: #111;
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .on-red { background: var(--canada-red); }
+      .on-dark img, .on-red img { width: 64px; height: 64px; }
+      .on-dark span, .on-red span { color: white; font-weight: 600; }
+      .links a { color: var(--canada-red); }
+    </style>
+  </head>
+  <body>
+    <header style="max-width:1200px;margin:0 auto 32px;">
+      <h1>Logo mocks — Is It Canadian, Eh?</h1>
+      <p class="lede">Three concept directions. Each is a single static SVG, scales cleanly to any size, and uses the brand red gradient (<code>#F03E43 → #CE2028</code>). Pick one to refine, or steal pieces across them.</p>
+    </header>
+
+    <div class="grid">
+      <!-- Variant 1 -->
+      <section class="card">
+        <header>
+          <h2>1. Maple Lens</h2>
+          <p class="tag">Magnifying glass + maple leaf. On-the-nose for "is this Canadian?"</p>
+        </header>
+        <div class="scales">
+          <figure><img src="logo-mark-1.svg" class="s16" alt="" /><figcaption>16</figcaption></figure>
+          <figure><img src="logo-mark-1.svg" class="s32" alt="" /><figcaption>32</figcaption></figure>
+          <figure><img src="logo-mark-1.svg" class="s64" alt="" /><figcaption>64</figcaption></figure>
+          <figure><img src="logo-mark-1.svg" class="s128" alt="" /><figcaption>128</figcaption></figure>
+        </div>
+        <div class="on-dark"><img src="logo-mark-1.svg" alt="" /><span>On dark</span></div>
+        <p class="links"><a href="logo-mark-1.svg" target="_blank" rel="noopener">Open SVG ↗</a></p>
+      </section>
+
+      <!-- Variant 2 -->
+      <section class="card">
+        <header>
+          <h2>2. Speech Leaf</h2>
+          <p class="tag">Maple leaf with an "Eh?" speech bubble. Leans into the catchphrase, friendliest of the three.</p>
+        </header>
+        <div class="scales">
+          <figure><img src="logo-mark-2.svg" class="s16" alt="" /><figcaption>16</figcaption></figure>
+          <figure><img src="logo-mark-2.svg" class="s32" alt="" /><figcaption>32</figcaption></figure>
+          <figure><img src="logo-mark-2.svg" class="s64" alt="" /><figcaption>64</figcaption></figure>
+          <figure><img src="logo-mark-2.svg" class="s128" alt="" /><figcaption>128</figcaption></figure>
+        </div>
+        <div class="on-dark"><img src="logo-mark-2.svg" alt="" /><span>On dark</span></div>
+        <p class="links"><a href="logo-mark-2.svg" target="_blank" rel="noopener">Open SVG ↗</a></p>
+      </section>
+
+      <!-- Variant 3 -->
+      <section class="card">
+        <header>
+          <h2>3. Scanner Frame</h2>
+          <p class="tag">QR-style corner brackets + maple leaf + scan line. Tech-forward, modern, hints at scanning a product.</p>
+        </header>
+        <div class="scales">
+          <figure><img src="logo-mark-3.svg" class="s16" alt="" /><figcaption>16</figcaption></figure>
+          <figure><img src="logo-mark-3.svg" class="s32" alt="" /><figcaption>32</figcaption></figure>
+          <figure><img src="logo-mark-3.svg" class="s64" alt="" /><figcaption>64</figcaption></figure>
+          <figure><img src="logo-mark-3.svg" class="s128" alt="" /><figcaption>128</figcaption></figure>
+        </div>
+        <div class="on-dark"><img src="logo-mark-3.svg" alt="" /><span>On dark</span></div>
+        <p class="links"><a href="logo-mark-3.svg" target="_blank" rel="noopener">Open SVG ↗</a></p>
+      </section>
+    </div>
+
+    <footer style="max-width:1200px;margin:48px auto 0;color:var(--muted);font-size:14px;">
+      <p>To preview locally: <code>npm run dev</code>, then open <a href="/logos/preview.html"><code>/logos/preview.html</code></a>.</p>
+    </footer>
+  </body>
+</html>

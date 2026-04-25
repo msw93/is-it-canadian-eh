@@ -1,6 +1,5 @@
-
 import React from 'react';
-import { Check, X, Flag, Leaf, ThumbsUp, DollarSign, Award } from 'lucide-react';
+import { Check, X, Flag, Leaf, DollarSign, Award } from 'lucide-react';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AnalysisResult } from '@/services/openai';
@@ -10,17 +9,10 @@ interface ResultProps {
   result: AnalysisResult | null;
   isLoading: boolean;
   onReset: () => void;
-  searchId?: string | null;
   userTier?: 'free' | 'premium';
 }
 
-const Result: React.FC<ResultProps> = ({ 
-  result, 
-  isLoading, 
-  onReset, 
-  searchId,
-  userTier = 'free'
-}) => {
+const Result: React.FC<ResultProps> = ({ result, isLoading, onReset, userTier = 'free' }) => {
   const isPremium = userTier === 'premium';
 
   if (isLoading) {

@@ -1,6 +1,6 @@
 
 import React, { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import Header from '@/components/Header';
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/useAuth';
@@ -11,7 +11,6 @@ import PricingInfo from '@/components/pricing/PricingInfo';
 import { pricingPlans } from '@/types/pricing';
 
 const Pricing: React.FC = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { isLoggedIn, user, refreshSubscriptionData } = useAuth();
 
@@ -19,7 +18,7 @@ const Pricing: React.FC = () => {
   useEffect(() => {
     const success = searchParams.get('success');
     const canceled = searchParams.get('canceled');
-    
+
     if (success === 'true') {
       toast({
         title: "Subscription Successful",
@@ -32,7 +31,7 @@ const Pricing: React.FC = () => {
         description: "Your subscription process was canceled.",
       });
     }
-  }, [searchParams, toast, refreshSubscriptionData]);
+  }, [searchParams, refreshSubscriptionData]);
 
   // Development only - direct tier upgrade for testing
   const handleDevPremiumUpgrade = async () => {

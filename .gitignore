@@ -11,6 +11,17 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.local
+.env.*.local
+
+# Playwright / Vitest
+playwright-report
+test-results
+coverage
+
+# Supabase CLI scratch
+supabase/.temp
 
 # Editor directories and files
 .vscode/*

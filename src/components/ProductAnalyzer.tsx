@@ -14,13 +14,12 @@ const ProductAnalyzer: React.FC = () => {
     isAnalyzing,
     result,
     alternatives,
-    searchId,
     user,
     isLoggedIn,
     handleImageCapture,
     handleReset,
     handleUpgrade,
-    handleViewHistory
+    handleViewHistory,
   } = useProductAnalysis();
 
   return (
@@ -73,21 +72,16 @@ const ProductAnalyzer: React.FC = () => {
         </>
       ) : (
         <>
-          <Result 
-            result={result} 
-            isLoading={isAnalyzing} 
+          <Result
+            result={result}
+            isLoading={isAnalyzing}
             onReset={handleReset}
-            searchId={searchId}
             userTier={user?.tier || 'free'}
           />
-          
+
           {/* Only show alternatives if product is not Canadian or if Premium tier */}
           {result && (!result.isCanadian || user?.tier === 'premium') && (
-            <Alternatives 
-              alternatives={alternatives} 
-              isLoading={isAnalyzing}
-              isPremium={user?.tier === 'premium'}
-            />
+            <Alternatives alternatives={alternatives} isLoading={isAnalyzing} />
           )}
         </>
       )}

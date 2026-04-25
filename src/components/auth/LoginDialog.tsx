@@ -48,11 +48,11 @@ const LoginDialog: React.FC<LoginDialogProps> = ({
         }
       });
 
-      if (error) throw error;
-    } catch (error: any) {
+      if (error) throw new Error(error.message);
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Could not connect to social provider",
+        description: error instanceof Error ? error.message : "Could not connect to social provider",
         variant: "destructive",
       });
     }

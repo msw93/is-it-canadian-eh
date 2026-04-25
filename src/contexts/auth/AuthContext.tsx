@@ -1,40 +1,36 @@
-
 import React, { createContext } from 'react';
 import LoginDialog from '@/components/auth/LoginDialog';
 import { AuthContextValue } from './types';
 import { useAuthProvider } from './useAuthProvider';
 
-// Create the context
+// Co-locating the context with the provider keeps this small surface area in one file.
+// eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-// Auth provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  console.log("AuthProvider: Component rendering");
-  
   const auth = useAuthProvider();
-  const { 
-    isLoggedIn, user, login, signup, logout, 
+  const {
+    isLoggedIn, isAdmin, user, login, signup, logout,
     openLogin, refreshSubscriptionData, isAuthInitialized,
-    isLoginOpen, setIsLoginOpen, onLoginSuccess
+    isLoginOpen, setIsLoginOpen,
   } = auth;
-  
-  console.log("AuthProvider: Rendering with isLoggedIn:", isLoggedIn, "isAuthInitialized:", isAuthInitialized);
-  
+
   return (
-    <AuthContext.Provider value={{ 
-      isLoggedIn, 
-      user, 
-      login, 
-      signup, 
+    <AuthContext.Provider value={{
+      isLoggedIn,
+      isAdmin,
+      user,
+      login,
+      signup,
       logout,
       openLogin,
       refreshSubscriptionData,
-      isAuthInitialized
+      isAuthInitialized,
     }}>
       {children}
-      <LoginDialog 
-        isOpen={isLoginOpen} 
-        onClose={() => setIsLoginOpen(false)} 
+      <LoginDialog
+        isOpen={isLoginOpen}
+        onClose={() => setIsLoginOpen(false)}
         onLogin={login}
         onSignup={signup}
       />

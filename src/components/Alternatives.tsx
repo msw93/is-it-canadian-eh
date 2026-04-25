@@ -1,17 +1,14 @@
-
 import React from 'react';
 import { ExternalLink, ThumbsUp } from 'lucide-react';
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Alternative } from '@/services/openai';
 
 interface AlternativesProps {
   alternatives: Alternative[];
   isLoading: boolean;
-  isPremium?: boolean;
 }
 
-const Alternatives: React.FC<AlternativesProps> = ({ alternatives, isLoading, isPremium }) => {
+const Alternatives: React.FC<AlternativesProps> = ({ alternatives, isLoading }) => {
   if (isLoading) {
     return (
       <Card className="w-full p-6 animate-fade-in glass-card">
