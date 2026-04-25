@@ -24,7 +24,7 @@ const Header = () => {
     <header className="bg-white/80 backdrop-blur-sm py-4 px-6 border-b border-gray-200 w-full">
       <div className="flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <span className="text-2xl" role="img" aria-label="Maple Leaf">🍁</span>
+          <img src="/favicon.svg" alt="" aria-hidden="true" className="h-8 w-8" />
           <span className="text-xl font-semibold text-canada-red">Is It Canadian, Eh?</span>
         </Link>
 
