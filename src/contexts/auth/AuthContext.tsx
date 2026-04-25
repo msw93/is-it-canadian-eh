@@ -3,6 +3,8 @@ import LoginDialog from '@/components/auth/LoginDialog';
 import { AuthContextValue } from './types';
 import { useAuthProvider } from './useAuthProvider';
 
+// Co-locating the context with the provider keeps this small surface area in one file.
+// eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

@@ -37,5 +37,13 @@ export default tseslint.config(
     rules: {
       "@typescript-eslint/no-empty-object-type": "off",
     },
+  },
+  {
+    // Generated shadcn files mix component and helper exports by design.
+    // The fast-refresh warning is noise we'd just have to suppress per-line.
+    files: ["src/components/ui/**/*.{ts,tsx}", "src/hooks/use-toast.ts"],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
   }
 );

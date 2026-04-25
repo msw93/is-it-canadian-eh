@@ -50,6 +50,10 @@ export const useAuthProvider = (): AuthContextValue & {
         refreshTimerRef.current = null;
       }
     };
+    // We deliberately key on user.id only — depending on the whole user object
+    // would re-create the 30s refresh timer every time the subscription tier
+    // changes (which is what this effect updates).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authState.user?.id]);
 
   const login = async (email: string, password: string) => {

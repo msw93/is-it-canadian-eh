@@ -58,11 +58,11 @@ const SignIn: React.FC = () => {
       });
       
       // The navigation will be handled by the useEffect above once isLoggedIn becomes true
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("SignIn: Login error:", error);
       toast({
         title: "Error signing in",
-        description: error.message || "There was a problem signing in to your account.",
+        description: error instanceof Error ? error.message : "There was a problem signing in to your account.",
         variant: "destructive",
       });
     } finally {
