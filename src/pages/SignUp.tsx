@@ -38,7 +38,9 @@ const SignUp: React.FC = () => {
         },
       });
       
-      if (error) throw error;
+      // Supabase returns a plain object (not an Error). Wrap so downstream
+      // `instanceof Error` narrowing works in the catch block.
+      if (error) throw new Error(error.message);
       
       // Set the email for confirmation screen
       setRegisteredEmail(data.email);

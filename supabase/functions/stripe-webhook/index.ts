@@ -1,109 +1,119 @@
+// stripe-webhook
+//
+// Verifies the Stripe signature and updates user_subscriptions on subscription
+// lifecycle events. The signature check (constructEventAsync) is the only thing
+// stopping a forged caller from upgrading any user — do NOT remove it.
+//
+// Idempotency note: Stripe retries webhooks. The current handler is mostly
+// idempotent because the DB updates are deterministic (set tier=premium etc.),
+// but if you add side effects (e.g. emails, audit logs) you should track
+// processed event IDs in a `stripe_events` table.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
 import Stripe from 'https://esm.sh/stripe@12.18.0?target=deno';
 
 serve(async (req) => {
-  const stripeKey = Deno.env.get('STRIPE_SECRET_KEY') || '';
-  const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET') || '';
-  
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 });
+  }
+
+  const stripeKey = Deno.env.get('STRIPE_SECRET_KEY');
+  const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
   if (!stripeKey || !webhookSecret) {
-    console.error('Missing Stripe keys');
+    console.error('Stripe secrets are not configured');
     return new Response(JSON.stringify({ error: 'Server configuration error' }), { status: 500 });
   }
 
-  const stripe = new Stripe(stripeKey, {
-    apiVersion: '2023-10-16',
-  });
+  const stripe = new Stripe(stripeKey, { apiVersion: '2023-10-16' });
+  const supabase = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
-  const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-  const supabase = createClient(supabaseUrl, supabaseKey);
+  const signature = req.headers.get('stripe-signature');
+  if (!signature) {
+    return new Response(JSON.stringify({ error: 'Missing signature' }), { status: 400 });
+  }
+
+  const body = await req.text();
+
+  let event: Stripe.Event;
+  try {
+    // Deno requires the async variant — the sync constructEvent uses
+    // Node-only crypto APIs.
+    event = await stripe.webhooks.constructEventAsync(body, signature, webhookSecret);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'unknown';
+    console.error(`Webhook signature verification failed: ${message}`);
+    return new Response(JSON.stringify({ error: 'Invalid signature' }), { status: 400 });
+  }
+
+  console.log(`Webhook ${event.id}: ${event.type}`);
 
   try {
-    // Get the signature from the request header
-    const signature = req.headers.get('stripe-signature');
-    if (!signature) {
-      throw new Error('No signature provided');
-    }
-
-    // Get the request body as text
-    const body = await req.text();
-    
-    // Verify the webhook signature
-    const event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-    console.log(`Webhook received: ${event.type}`);
-
-    // Handle specific events
     switch (event.type) {
       case 'checkout.session.completed': {
-        const session = event.data.object;
+        const session = event.data.object as Stripe.Checkout.Session;
         const userId = session.metadata?.userId;
         const tier = session.metadata?.tier;
+        const customerId = typeof session.customer === 'string' ? session.customer : null;
 
         if (userId && tier) {
-          console.log(`Updating subscription for user ${userId} to ${tier}`);
-          
-          // Update user's subscription in Supabase
           const { error } = await supabase
             .from('user_subscriptions')
-            .update({ 
-              tier, 
-              searches_remaining: tier === 'premium' ? 999 : 10 
+            .update({
+              tier,
+              searches_remaining: tier === 'premium' ? 999 : 10,
+              stripe_customer_id: customerId,
             })
             .eq('user_id', userId);
-
-          if (error) {
-            console.error(`Error updating subscription: ${error.message}`);
-            throw new Error(`Failed to update subscription: ${error.message}`);
-          }
-          
-          console.log(`Subscription updated successfully for user ${userId}`);
+          if (error) throw new Error(`Update failed: ${error.message}`);
         }
         break;
       }
-      
-      case 'customer.subscription.deleted': {
-        const subscription = event.data.object;
-        const customerId = subscription.customer;
-        
-        // Find the user associated with this Stripe customer
-        const { data: customerData, error: customerError } = await supabase
+
+      case 'customer.subscription.updated': {
+        // Plan changes, reactivations, status flips. Mirror current status.
+        const subscription = event.data.object as Stripe.Subscription;
+        const customerId =
+          typeof subscription.customer === 'string' ? subscription.customer : null;
+        if (!customerId) break;
+
+        const isActive =
+          subscription.status === 'active' || subscription.status === 'trialing';
+
+        const { error } = await supabase
           .from('user_subscriptions')
-          .select('user_id')
-          .eq('stripe_customer_id', customerId)
-          .single();
-          
-        if (customerError) {
-          console.error(`Error finding customer: ${customerError.message}`);
-        } else if (customerData) {
-          console.log(`Downgrading subscription for user ${customerData.user_id}`);
-          
-          // Downgrade to free tier
-          const { error } = await supabase
-            .from('user_subscriptions')
-            .update({ 
-              tier: 'free', 
-              searches_remaining: 10 
-            })
-            .eq('user_id', customerData.user_id);
-            
-          if (error) {
-            console.error(`Error downgrading subscription: ${error.message}`);
-          } else {
-            console.log(`Subscription downgraded successfully for user ${customerData.user_id}`);
-          }
-        }
+          .update({
+            tier: isActive ? 'premium' : 'free',
+            searches_remaining: isActive ? 999 : 10,
+          })
+          .eq('stripe_customer_id', customerId);
+        if (error) console.error(`Subscription update failed: ${error.message}`);
+        break;
+      }
+
+      case 'customer.subscription.deleted': {
+        const subscription = event.data.object as Stripe.Subscription;
+        const customerId =
+          typeof subscription.customer === 'string' ? subscription.customer : null;
+        if (!customerId) break;
+
+        const { error } = await supabase
+          .from('user_subscriptions')
+          .update({ tier: 'free', searches_remaining: 10 })
+          .eq('stripe_customer_id', customerId);
+        if (error) console.error(`Subscription delete failed: ${error.message}`);
         break;
       }
     }
 
     return new Response(JSON.stringify({ received: true }), { status: 200 });
-  } catch (error) {
-    console.error(`Webhook error: ${error.message}`);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 400 }
-    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'unknown';
+    console.error(`Webhook handler error (event ${event.id}):`, message);
+    // 500 so Stripe retries.
+    return new Response(JSON.stringify({ error: 'Handler error' }), { status: 500 });
   }
 });

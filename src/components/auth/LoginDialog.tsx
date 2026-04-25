@@ -48,7 +48,7 @@ const LoginDialog: React.FC<LoginDialogProps> = ({
         }
       });
 
-      if (error) throw error;
+      if (error) throw new Error(error.message);
     } catch (error: unknown) {
       toast({
         title: "Error",
