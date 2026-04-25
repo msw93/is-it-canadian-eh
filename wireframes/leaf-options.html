@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Maple Leaf Options — Is It Canadian, Eh?</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Outfit', system-ui, sans-serif; }
+    .red-grad { --c1: #F03E43; --c2: #CE2028; }
+    .leaf-fill { fill: #CE2028; }
+    .canada-red { color: #CE2028; }
+  </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 p-8">
+
+<header class="max-w-5xl mx-auto mb-10">
+  <h1 class="text-3xl font-bold mb-1">Maple leaf options</h1>
+  <p class="text-neutral-600">Each card shows the same magnifier shell with a different leaf inside, plus solo variants. Pick a number and tell me — I'll wire it up.</p>
+</header>
+
+<!-- Reusable defs -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F03E43"/>
+      <stop offset="100%" stop-color="#CE2028"/>
+    </linearGradient>
+
+    <!-- A: Reference — emoji-rendered 🍁 (just for vibe baseline) -->
+
+    <!-- B: Bold simplified 5-lobe leaf -->
+    <symbol id="leafB" viewBox="0 0 100 100">
+      <path d="M50 8
+               L40 30 L18 22 L26 44 L8 50 L26 60 L20 78 L40 72
+               L42 92 L50 86 L58 92 L60 72 L80 78 L74 60 L92 50 L74 44 L82 22 L60 30 Z"
+            class="leaf-fill"/>
+    </symbol>
+
+    <!-- C: Classic flag-style 11-point (sharp, angular, like the Canadian flag) -->
+    <symbol id="leafC" viewBox="0 0 100 100">
+      <path d="M50 4
+               L53 22 L66 14 L62 32 L80 26 L72 42 L94 42 L78 54 L88 64 L74 64
+               L78 76 L62 70 L54 80 L54 92 L46 92 L46 80 L38 70 L22 76 L26 64
+               L12 64 L22 54 L6 42 L28 42 L20 26 L38 32 L34 14 L47 22 Z"
+            class="leaf-fill"/>
+    </symbol>
+
+    <!-- D: Soft rounded modern leaf (curves, 7-lobe stylized) -->
+    <symbol id="leafD" viewBox="0 0 100 100">
+      <path d="M50 8
+               C46 22 38 28 24 24
+               C30 36 28 44 14 48
+               C24 56 26 64 16 76
+               C30 74 38 80 42 90
+               L46 78 L50 84 L54 78 L58 90
+               C62 80 70 74 84 76
+               C74 64 76 56 86 48
+               C72 44 70 36 76 24
+               C62 28 54 22 50 8 Z"
+            class="leaf-fill"/>
+    </symbol>
+
+    <!-- F: Official Wikimedia Commons Pantone-coloured flag leaf (public domain) -->
+    <symbol id="leafF" viewBox="-2015 -2000 4030 4030">
+      <path fill="#d52b1e" d="m-90 2030 45-863a95 95 0 0 0-111-98l-859 151 116-320a65 65 0 0 0-20-73l-941-762 212-99a65 65 0 0 0 34-79l-186-572 542 115a65 65 0 0 0 73-38l105-247 423 454a65 65 0 0 0 111-57l-204-1052 327 189a65 65 0 0 0 91-27l332-652 332 652a65 65 0 0 0 91 27l327-189-204 1052a65 65 0 0 0 111 57l423-454 105 247a65 65 0 0 0 73 38l542-115-186 572a65 65 0 0 0 34 79l212 99-941 762a65 65 0 0 0-20 73l116 320-859-151a95 95 0 0 0-111 98l45 863z"/>
+    </symbol>
+
+    <!-- E: 11-point with stem at bottom (Canadian flag heraldic) -->
+    <symbol id="leafE" viewBox="0 0 100 100">
+      <path d="M50 5
+               L46 18 L58 18 L54 30
+               L72 18 L66 32 L84 28
+               L72 44 L92 42
+               L74 56 L86 70
+               L66 64 L62 78
+               L52 70 L52 86 L48 86 L48 70 L38 78 L34 64
+               L14 70 L26 56 L8 42 L28 28 L34 32 L28 18 L46 30 L42 18 Z"
+            class="leaf-fill"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- The magnifier shell template, rendered per option -->
+<section class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+
+  <!-- Option A: Emoji baseline -->
+  <article class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
+    <header class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-lg">Option A — Emoji baseline 🍁</h2>
+      <span class="text-xs uppercase tracking-wide text-neutral-500">no SVG</span>
+    </header>
+    <div class="flex items-center justify-center bg-neutral-50 rounded-xl p-6">
+      <svg viewBox="0 0 200 200" class="w-48 h-48">
+        <line x1="138" y1="138" x2="184" y2="184" stroke="url(#redGrad)" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="84" cy="84" r="72" fill="#FEF7F7" stroke="url(#redGrad)" stroke-width="10"/>
+        <ellipse cx="58" cy="56" rx="22" ry="14" fill="white" opacity="0.6" transform="rotate(-30 58 56)"/>
+        <text x="84" y="105" text-anchor="middle" font-size="92">🍁</text>
+      </svg>
+    </div>
+    <p class="text-sm text-neutral-600 mt-3">Uses the system maple leaf emoji. Renders differently on Mac/Win/iOS/Android — not ideal for brand consistency, but the most "obviously a maple leaf".</p>
+  </article>
+
+  <!-- Option B: Bold simplified -->
+  <article class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
+    <header class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-lg">Option B — Bold simplified</h2>
+      <span class="text-xs uppercase tracking-wide text-neutral-500">5 lobes, blocky</span>
+    </header>
+    <div class="flex items-center justify-center bg-neutral-50 rounded-xl p-6">
+      <svg viewBox="0 0 200 200" class="w-48 h-48">
+        <line x1="138" y1="138" x2="184" y2="184" stroke="url(#redGrad)" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="84" cy="84" r="72" fill="#FEF7F7" stroke="url(#redGrad)" stroke-width="10"/>
+        <ellipse cx="58" cy="56" rx="22" ry="14" fill="white" opacity="0.6" transform="rotate(-30 58 56)"/>
+        <g transform="translate(36 36)"><use href="#leafB" width="96" height="96"/></g>
+      </svg>
+    </div>
+    <p class="text-sm text-neutral-600 mt-3">Strong silhouette, reads at 16px favicon size. Less "flag-accurate" but more legible.</p>
+  </article>
+
+  <!-- Option C: Flag-style 11-point -->
+  <article class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
+    <header class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-lg">Option C — Flag-style 11-point</h2>
+      <span class="text-xs uppercase tracking-wide text-neutral-500">sharp, angular</span>
+    </header>
+    <div class="flex items-center justify-center bg-neutral-50 rounded-xl p-6">
+      <svg viewBox="0 0 200 200" class="w-48 h-48">
+        <line x1="138" y1="138" x2="184" y2="184" stroke="url(#redGrad)" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="84" cy="84" r="72" fill="#FEF7F7" stroke="url(#redGrad)" stroke-width="10"/>
+        <ellipse cx="58" cy="56" rx="22" ry="14" fill="white" opacity="0.6" transform="rotate(-30 58 56)"/>
+        <g transform="translate(36 36)"><use href="#leafC" width="96" height="96"/></g>
+      </svg>
+    </div>
+    <p class="text-sm text-neutral-600 mt-3">Closest to Canadian flag heraldry. Gets messy at very small sizes.</p>
+  </article>
+
+  <!-- Option D: Soft rounded -->
+  <article class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
+    <header class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-lg">Option D — Soft rounded modern</h2>
+      <span class="text-xs uppercase tracking-wide text-neutral-500">curves, friendly</span>
+    </header>
+    <div class="flex items-center justify-center bg-neutral-50 rounded-xl p-6">
+      <svg viewBox="0 0 200 200" class="w-48 h-48">
+        <line x1="138" y1="138" x2="184" y2="184" stroke="url(#redGrad)" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="84" cy="84" r="72" fill="#FEF7F7" stroke="url(#redGrad)" stroke-width="10"/>
+        <ellipse cx="58" cy="56" rx="22" ry="14" fill="white" opacity="0.6" transform="rotate(-30 58 56)"/>
+        <g transform="translate(36 36)"><use href="#leafD" width="96" height="96"/></g>
+      </svg>
+    </div>
+    <p class="text-sm text-neutral-600 mt-3">Friendlier, more on-brand for "fun/joyful" feel. Less heraldic.</p>
+  </article>
+
+  <!-- Option F: Official Wikimedia leaf -->
+  <article class="bg-white rounded-2xl shadow-sm border-2 border-canada-red p-6 md:col-span-2" style="border-color:#D52B1E">
+    <header class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-lg">Option F — Official Wikimedia flag leaf <span class="text-xs uppercase ml-2 px-2 py-0.5 rounded bg-red-50 text-red-700">currently installed</span></h2>
+      <span class="text-xs uppercase tracking-wide text-neutral-500">public domain, Pantone</span>
+    </header>
+    <div class="flex items-center justify-center bg-neutral-50 rounded-xl p-6 gap-12">
+      <svg viewBox="-2015 -2000 4030 4030" class="w-48 h-48"><use href="#leafF"/></svg>
+      <svg viewBox="0 0 200 200" class="w-48 h-48">
+        <line x1="138" y1="138" x2="184" y2="184" stroke="url(#redGrad)" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="84" cy="84" r="72" fill="#FEF7F7" stroke="url(#redGrad)" stroke-width="10"/>
+        <ellipse cx="58" cy="56" rx="22" ry="14" fill="white" opacity="0.6" transform="rotate(-30 58 56)"/>
+        <g transform="translate(36 36)"><svg x="0" y="0" width="96" height="96" viewBox="-2015 -2000 4030 4030"><use href="#leafF"/></svg></g>
+      </svg>
+    </div>
+    <p class="text-sm text-neutral-600 mt-3">Verbatim path from Wikimedia Commons' <code>Maple_Leaf_(Pantone).svg</code> — the actual heraldic flag leaf. Shown solo and inside the magnifier shell.</p>
+  </article>
+
+  <!-- Option E: Heraldic with stem -->
+  <article class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6 md:col-span-2">
+    <header class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-lg">Option E — Heraldic w/ stem</h2>
+      <span class="text-xs uppercase tracking-wide text-neutral-500">flag spec, stem at bottom</span>
+    </header>
+    <div class="flex items-center justify-center bg-neutral-50 rounded-xl p-6">
+      <svg viewBox="0 0 200 200" class="w-48 h-48">
+        <line x1="138" y1="138" x2="184" y2="184" stroke="url(#redGrad)" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="84" cy="84" r="72" fill="#FEF7F7" stroke="url(#redGrad)" stroke-width="10"/>
+        <ellipse cx="58" cy="56" rx="22" ry="14" fill="white" opacity="0.6" transform="rotate(-30 58 56)"/>
+        <g transform="translate(36 36)"><use href="#leafE" width="96" height="96"/></g>
+      </svg>
+    </div>
+    <p class="text-sm text-neutral-600 mt-3">Like option C but with a clear stem — most flag-like profile.</p>
+  </article>
+
+</section>
+
+<!-- Solo leaf gallery for fine comparison -->
+<section class="max-w-5xl mx-auto">
+  <h2 class="font-semibold text-lg mb-4">Leaves alone (no magnifier) at favicon sizes</h2>
+  <div class="grid grid-cols-6 gap-6">
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <div class="text-6xl">🍁</div>
+      <p class="mt-2 text-sm font-medium">A</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><use href="#leafB"/></svg>
+      <p class="mt-2 text-sm font-medium">B</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><use href="#leafC"/></svg>
+      <p class="mt-2 text-sm font-medium">C</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><use href="#leafD"/></svg>
+      <p class="mt-2 text-sm font-medium">D</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><use href="#leafE"/></svg>
+      <p class="mt-2 text-sm font-medium">E</p>
+    </div>
+    <div class="bg-white rounded-xl border-2 p-4 text-center" style="border-color:#D52B1E">
+      <svg viewBox="-2015 -2000 4030 4030" class="w-16 h-16 mx-auto"><use href="#leafF"/></svg>
+      <p class="mt-2 text-sm font-medium">F ✓</p>
+    </div>
+  </div>
+
+  <h3 class="font-semibold mt-10 mb-3 text-sm uppercase tracking-wide text-neutral-500">16×16 favicon preview</h3>
+  <div class="grid grid-cols-6 gap-6">
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <div class="text-base leading-none">🍁</div>
+      <p class="mt-2 text-xs">A</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-4 h-4 mx-auto"><use href="#leafB"/></svg>
+      <p class="mt-2 text-xs">B</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-4 h-4 mx-auto"><use href="#leafC"/></svg>
+      <p class="mt-2 text-xs">C</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-4 h-4 mx-auto"><use href="#leafD"/></svg>
+      <p class="mt-2 text-xs">D</p>
+    </div>
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 text-center">
+      <svg viewBox="0 0 100 100" class="w-4 h-4 mx-auto"><use href="#leafE"/></svg>
+      <p class="mt-2 text-xs">E</p>
+    </div>
+    <div class="bg-white rounded-xl border-2 p-4 text-center" style="border-color:#D52B1E">
+      <svg viewBox="-2015 -2000 4030 4030" class="w-4 h-4 mx-auto"><use href="#leafF"/></svg>
+      <p class="mt-2 text-xs">F ✓</p>
+    </div>
+  </div>
+</section>
+
+<footer class="max-w-5xl mx-auto mt-16 text-sm text-neutral-500">
+  Tell me which letter you want and I'll set it as the favicon, app icon, and replace the magnifier mark accordingly.
+</footer>
+
+</body>
+</html>
